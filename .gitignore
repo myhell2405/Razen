@@ -1,4 +1,4 @@
-﻿# Microsoft Office temporary lock files
+# Microsoft Office temporary lock files
 ~$*.docx
 ~$*.xlsx
 ~$*.pptx
@@ -7,3 +7,25 @@
 Thumbs.db
 .DS_Store
 .vscode/
+.idea/
+
+# .NET / Backend
+**/bin/
+**/obj/
+*.user
+*.suo
+*.cache
+publish/
+backend/**/appsettings.Development.json
+backend/**/appsettings.*.local.json
+backend/**/wwwroot/uploads/receipts/
+
+# Node / Next.js / Frontend
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/dist/
+frontend/.env*.local
+frontend/*.tsbuildinfo
+frontend/next-env.d.ts
+npm-debug.log*

@@ -1,0 +1,25 @@
+@baseUrl = http://localhost:5033/api/v1
+@token = replace-with-owner-or-admin-jwt
+@branchId = replace-with-branch-guid
+@startDate = 2026-12-01
+@endDate = 2026-12-02
+
+### Executive dashboard (all branches consolidated)
+GET {{baseUrl}}/reports/dashboard?startDate={{startDate}}&endDate={{endDate}}
+Authorization: Bearer {{token}}
+
+### Executive dashboard (one branch)
+GET {{baseUrl}}/reports/dashboard?branchId={{branchId}}&startDate={{startDate}}&endDate={{endDate}}
+Authorization: Bearer {{token}}
+
+### Profit and loss report
+GET {{baseUrl}}/reports/profit-loss?branchId={{branchId}}&startDate={{startDate}}&endDate={{endDate}}
+Authorization: Bearer {{token}}
+
+### Cash and stock-opname discrepancies
+GET {{baseUrl}}/reports/discrepancies?startDate={{startDate}}&endDate={{endDate}}
+Authorization: Bearer {{token}}
+
+### Export profit and loss and daily sales as CSV
+GET {{baseUrl}}/reports/profit-loss/export?startDate={{startDate}}&endDate={{endDate}}
+Authorization: Bearer {{token}}

@@ -1,56 +1,120 @@
-﻿# 🍗 Dokumen Analisis Kebutuhan Sistem (SRS) — SIM Ayam Geprek Razen
+# SIM Ayam Geprek Razen
 
-Repositori ini memuat artefak analisis sistem, *Software Requirements Specification* (SRS), dan dokumen spesifikasi *Sprint 1 Agile* untuk perancangan **Sistem Informasi Manajemen (SIM) Ayam Geprek Razen** yang dikembangkan oleh HelTech.
+Aplikasi manajemen operasional Ayam Geprek Razen untuk kasir, inventori, cabang, dan pelaporan. Repositori ini berisi backend API, frontend web, dokumen analisis, serta referensi desain layar.
 
----
+## Fitur
 
-## 📋 Ikhtisar Proyek
+- Autentikasi JWT dengan peran Owner, Admin, dan Employee serta pembatasan data berdasarkan cabang.
+- Pengelolaan cabang, pengguna, kategori, produk, resep, bahan baku, dan satuan.
+- POS untuk membuat transaksi, mencatat pembayaran, dan membatalkan transaksi dengan alasan.
+- Pengelolaan shift kasir dan biaya operasional.
+- Inventori: pembelian, saldo dan kartu stok, peringatan stok minimum, pemakaian resep, stok opname, barang rusak/konsumsi, dan transfer antarcabang.
+- Dashboard operasional, laporan laba rugi, audit selisih, serta ekspor laba rugi ke CSV.
+- Antarmuka responsif untuk desktop dan ponsel.
 
-Ayam Geprek Razen adalah usaha kuliner yang membutuhkan digitalisasi tata kelola operasional bisnis, pencatatan transaksi kasir (Point of Sale), manajemen inventaris bahan baku (ayam, cabai, minyak, bumbu), hingga pelaporan laba rugi berkala. 
+## Teknologi
 
-Dokumen ini disusun menggunakan metodologi analisis sistem berorientasi objek (*Object-Oriented Analysis and Design*) dan prinsip manajemen proyek *Agile Scrum*.
+- **Backend:** .NET 8, ASP.NET Core Minimal API, Clean Architecture, Entity Framework Core, PostgreSQL, Npgsql.
+- **Frontend:** Next.js App Router, React, TypeScript, Tailwind CSS.
+- **Autentikasi:** JWT bearer token; password disimpan menggunakan BCrypt.
 
----
+## Struktur proyek
 
-## 📑 Dokumen Spesifikasi
+```text
+backend/
+  SIM.GeprekRazen.Api/            HTTP API, autentikasi, konfigurasi
+  SIM.GeprekRazen.Application/    DTO, kontrak layanan, validasi
+  SIM.GeprekRazen.Domain/         Entitas dan enum domain
+  SIM.GeprekRazen.Infrastructure/ EF Core, PostgreSQL, implementasi layanan
+frontend/
+  src/app/                        Halaman dan routing Next.js
+  src/components/                 Komponen bersama
+  src/lib/                        Klien API, sesi, dan tipe laporan
+  public/                         Logo, latar, dan aset gambar menu
+razen_desain_per_layar/           Referensi desain layar
+```
 
-1. **SRS (Software Requirements Specification) v1.0**
-   - **SRS_Ayam_Geprek_Razen_v1_HelTech.pdf / .docx**:
-     - Ruang Lingkup Sistem & Profil Stakeholder.
-     - Kebutuhan Fungsional (*Functional Requirements*) & Non-Fungsional (*Non-Functional Requirements*).
-     - Diagram Pemodelan Sistem (Use Case Diagram, Activity Diagram, ERD Konseptual).
-     - Aturan Bisnis (*Business Rules*) dan Validasi Alur Kasir & Dapur.
+Dokumen SRS, spesifikasi Sprint 1, dan panduan arsitektur tersedia di root repositori.
 
-2. **Sprint 1 Specification**
-   - **Sprint_1_Specification_SIM_Ayam_Geprek_Razen.docx**:
-     - *Product Backlog Breakdown* & *Sprint Goal*.
-     - *User Stories* beserta kriteria penerimaan (*Acceptance Criteria* / Definition of Done).
-     - Skema prioritas fitur operasional kasir dan manajemen stok harian.
+## Persyaratan lokal
 
----
+- .NET SDK 8
+- PostgreSQL
+- Node.js 20.9 atau lebih baru dan npm
+- `dotnet-ef` versi 8 untuk menjalankan migrasi
 
-## 🛠️ Peran & Tanggung Jawab (System / Business Analyst)
+## Menjalankan di Windows / PowerShell
 
-- **Requirement Elicitation**: Wawancara proses bisnis operasional outlet dan identifikasi *pain points* pencatatan manual.
-- **Requirement Analysis & Modeling**: Merancang diagram UML (Use Case, Activity, Data Flow) dan pemodelan basis data relasional.
-- **Agile Sprint Planning**: Memetakan kebutuhan pemilik usaha menjadi *user stories* yang siap dieksekusi oleh tim pengembang.
+### 1. Siapkan konfigurasi backend
 
----
+Buat database PostgreSQL `db_geprek_razen`, lalu isi konfigurasi lokal. Gunakan environment variable atau file `backend/SIM.GeprekRazen.Api/appsettings.Development.json` yang **tidak boleh di-commit**.
 
-## 📁 Struktur Berkas
+Contoh melalui environment variable PowerShell:
 
-`	ext
-Razen/
-├── SRS_Ayam_Geprek_Razen_v1_HelTech.docx             # Naskah mentah SRS v1
-├── SRS_Ayam_Geprek_Razen_v1_HelTech.pdf              # Naskah siap baca SRS v1
-├── Sprint_1_Specification_SIM_Ayam_Geprek_Razen.docx # Spesifikasi Sprint 1 Agile
-├── .gitignore                                        # Pengabaian berkas sementara MS Office
-└── README.md                                         # Ringkasan proyek & portofolio analis
-`
+```powershell
+$env:ConnectionStrings__DefaultConnection = "Host=localhost;Port=5432;Database=db_geprek_razen;Username=postgres;Password=GANTI_PASSWORD_DATABASE"
+$env:JwtSettings__Issuer = "Razen"
+$env:JwtSettings__Audience = "RazenClient"
+$env:JwtSettings__SecretKey = "GANTI_DENGAN_SECRET_RANDOM_MINIMAL_32_BYTE"
+$env:JwtSettings__ExpirationMinutes = "60"
+```
 
----
+`JwtSettings:SecretKey` harus memiliki panjang minimal 32 byte. Jangan masukkan password atau secret produksi ke Git.
 
-## 👤 Lead System & Business Analyst
+### 2. Terapkan migrasi dan siapkan akun awal
 
-**Helmy Akrim, S.Kom**  
-*Sarjana Sistem Informasi \| IT Business Analyst & System Analyst*
+Dari root repositori, jalankan migrasi:
+
+```powershell
+dotnet tool install --global dotnet-ef --version 8.0.11
+dotnet ef database update --project backend/SIM.GeprekRazen.Infrastructure/SIM.GeprekRazen.Infrastructure.csproj --startup-project backend/SIM.GeprekRazen.Api/SIM.GeprekRazen.Api.csproj -- --environment Development
+```
+
+Jika `dotnet-ef` versi 8 sudah tersedia, lewati perintah instalasi. Saat tabel pengguna masih kosong, API memerlukan password awal Owner dan Admin untuk membuat akun `owner` dan `admin`:
+
+```powershell
+$env:BootstrapUsers__OwnerPassword = "GANTI_PASSWORD_OWNER"
+$env:BootstrapUsers__AdminPassword = "GANTI_PASSWORD_ADMIN"
+```
+
+Atur kedua password sebelum menjalankan API pertama kali. Seeder hanya membuat akun tersebut ketika tabel pengguna kosong. Simpan password ini dengan aman.
+
+### 3. Jalankan backend
+
+```powershell
+dotnet run --project backend/SIM.GeprekRazen.Api/SIM.GeprekRazen.Api.csproj
+```
+
+Swagger tersedia di <http://localhost:5033/swagger> pada environment Development. Untuk menjalankan migrasi, koneksi database juga perlu tersedia melalui konfigurasi lokal yang sama.
+
+### 4. Jalankan frontend
+
+Di terminal lain:
+
+```powershell
+Copy-Item frontend/.env.example frontend/.env.local
+Set-Location frontend
+npm ci
+npm run dev
+```
+
+Frontend tersedia di <http://localhost:3000>. `NEXT_PUBLIC_API_URL` pada `frontend/.env.local` diarahkan ke `http://localhost:5033/api/v1` secara default.
+
+## Akses dan data
+
+- Semua endpoint aplikasi berada di bawah `/api/v1`.
+- Employee dibatasi ke cabang yang ditetapkan. Owner/Admin dapat memilih cabang sesuai hak akses.
+- Laporan laba rugi, audit selisih, dan ekspor CSV tersedia untuk Owner/Admin.
+- Bukti pembelian yang diunggah disimpan lokal di `backend/SIM.GeprekRazen.Api/wwwroot/uploads/receipts/`; folder tersebut diabaikan Git.
+- Produk dan kategori dinonaktifkan secara lunak agar riwayat transaksi tetap terjaga.
+
+## Dokumen
+
+- `SRS_Ayam_Geprek_Razen_v1_HelTech.pdf` dan `.docx`
+- `Sprint_1_Specification_SIM_Ayam_Geprek_Razen.docx`
+- `Panduan Arsitektur & Struktur Proyek - SIM Ayam Geprek Razen.pdf`
+- Gambar referensi layar di `razen_desain_per_layar/`
+
+## Kontributor
+
+**HelTech** — analisis, desain, dan pengembangan SIM Ayam Geprek Razen.

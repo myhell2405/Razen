@@ -1,0 +1,108 @@
+@baseUrl = http://localhost:5033/api/v1
+@token = replace-with-jwt
+@branchId = replace-with-branch-guid
+@shiftId = replace-with-shift-guid
+@orderId = replace-with-order-guid
+@expenseId = replace-with-expense-guid
+@productId = replace-with-product-guid
+
+### List shifts
+GET {{baseUrl}}/shifts?branchId={{branchId}}
+Authorization: Bearer {{token}}
+
+### Get current shift
+GET {{baseUrl}}/shifts/current?branchId={{branchId}}
+Authorization: Bearer {{token}}
+
+### Open shift
+POST {{baseUrl}}/shifts/open
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "branchId": "{{branchId}}",
+  "openingCash": 200000,
+  "notes": "Shift pagi"
+}
+
+### Close shift
+POST {{baseUrl}}/shifts/{{shiftId}}/close
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "actualCash": 450000,
+  "notes": "Kas dihitung bersama supervisor"
+}
+
+### List orders
+GET {{baseUrl}}/orders?branchId={{branchId}}&status=COMPLETED
+Authorization: Bearer {{token}}
+
+### Get order
+GET {{baseUrl}}/orders/{{orderId}}
+Authorization: Bearer {{token}}
+
+### Create order
+POST {{baseUrl}}/orders
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "branchId": "{{branchId}}",
+  "orderType": "TAKE_AWAY",
+  "paymentMethod": "CASH",
+  "discountAmount": 0,
+  "paidAmount": 30000,
+  "items": [
+    { "productId": "{{productId}}", "quantity": 1 }
+  ]
+}
+
+### Void order
+POST {{baseUrl}}/orders/{{orderId}}/void
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "voidReason": "Pesanan dibuat dua kali"
+}
+
+### List expenses
+GET {{baseUrl}}/expenses?branchId={{branchId}}
+Authorization: Bearer {{token}}
+
+### Get expense
+GET {{baseUrl}}/expenses/{{expenseId}}
+Authorization: Bearer {{token}}
+
+### Create expense
+POST {{baseUrl}}/expenses
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "branchId": "{{branchId}}",
+  "category": "GAS",
+  "description": "Pengisian tabung gas",
+  "amount": 25000,
+  "expenseDate": "2026-12-02T10:00:00Z",
+  "receiptImageUrl": null
+}
+
+### Update expense
+PUT {{baseUrl}}/expenses/{{expenseId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "category": "GAS",
+  "description": "Pengisian tabung gas",
+  "amount": 27000,
+  "expenseDate": "2026-12-02T10:00:00Z",
+  "receiptImageUrl": null
+}
+
+### Delete expense
+DELETE {{baseUrl}}/expenses/{{expenseId}}
+Authorization: Bearer {{token}}

@@ -1,0 +1,374 @@
+@api = http://localhost:5033/api/v1
+@token = replace-with-login-access-token
+@branchId = 00000000-0000-0000-0000-000000000001
+@userId = 00000000-0000-0000-0000-000000000002
+@categoryId = 00000000-0000-0000-0000-000000000003
+@productId = 00000000-0000-0000-0000-000000000004
+@unitId = 00000000-0000-0000-0000-000000000005
+@rawMaterialId = 00000000-0000-0000-0000-000000000006
+@purchaseId = 00000000-0000-0000-0000-000000000009
+@opnameId = 00000000-0000-0000-0000-000000000010
+@transferId = 00000000-0000-0000-0000-000000000007
+
+### Login (copy accessToken to @token for the protected requests below)
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{
+  "username": "admin",
+  "password": "replace-with-configured-password"
+}
+
+### Branches - list, read, create, update, delete
+GET {{api}}/branches
+Authorization: Bearer {{token}}
+
+###
+GET {{api}}/branches/{{branchId}}
+Authorization: Bearer {{token}}
+
+###
+POST {{api}}/branches
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Cabang Pusat",
+  "address": "Jl. Contoh No. 1"
+}
+
+###
+PUT {{api}}/branches/{{branchId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Cabang Pusat",
+  "address": "Jl. Contoh No. 1",
+  "isActive": true
+}
+
+###
+DELETE {{api}}/branches/{{branchId}}
+Authorization: Bearer {{token}}
+
+### Users - list, read, create, update, delete
+GET {{api}}/users
+Authorization: Bearer {{token}}
+
+###
+GET {{api}}/users/{{userId}}
+Authorization: Bearer {{token}}
+
+###
+POST {{api}}/users
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "fullName": "Karyawan Razen",
+  "username": "karyawan.razen",
+  "password": "change-this-password",
+  "role": "Employee",
+  "branchId": "{{branchId}}"
+}
+
+###
+PUT {{api}}/users/{{userId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "fullName": "Karyawan Razen",
+  "username": "karyawan.razen",
+  "password": "",
+  "role": "Employee",
+  "branchId": "{{branchId}}",
+  "isActive": true
+}
+
+###
+DELETE {{api}}/users/{{userId}}
+Authorization: Bearer {{token}}
+
+### Categories - list, read, create, update, soft-delete
+GET {{api}}/categories
+Authorization: Bearer {{token}}
+
+###
+GET {{api}}/categories/{{categoryId}}
+Authorization: Bearer {{token}}
+
+###
+POST {{api}}/categories
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Makanan"
+}
+
+###
+PUT {{api}}/categories/{{categoryId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Makanan",
+  "isActive": true
+}
+
+###
+DELETE {{api}}/categories/{{categoryId}}
+Authorization: Bearer {{token}}
+
+### Products - list, filter, read, create, update, soft-delete
+GET {{api}}/products
+Authorization: Bearer {{token}}
+
+###
+GET {{api}}/products?categoryId={{categoryId}}
+Authorization: Bearer {{token}}
+
+###
+GET {{api}}/products/{{productId}}
+Authorization: Bearer {{token}}
+
+###
+POST {{api}}/products
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "categoryId": "{{categoryId}}",
+  "name": "Ayam Geprek Original",
+  "price": 18000
+}
+
+###
+PUT {{api}}/products/{{productId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "categoryId": "{{categoryId}}",
+  "name": "Ayam Geprek Original",
+  "price": 18000,
+  "isActive": true
+}
+
+###
+DELETE {{api}}/products/{{productId}}
+Authorization: Bearer {{token}}
+
+### Product recipes - read and batch replace/upsert
+GET {{api}}/products/{{productId}}/recipes
+Authorization: Bearer {{token}}
+
+###
+PUT {{api}}/products/{{productId}}/recipes
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "items": [
+    {
+      "rawMaterialId": "{{rawMaterialId}}",
+      "quantityRequired": 0.250
+    }
+  ]
+}
+
+### Units - list, read, create, update, delete
+GET {{api}}/units
+Authorization: Bearer {{token}}
+
+###
+GET {{api}}/units/{{unitId}}
+Authorization: Bearer {{token}}
+
+###
+POST {{api}}/units
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "gram"
+}
+
+###
+PUT {{api}}/units/{{unitId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "gram"
+}
+
+###
+DELETE {{api}}/units/{{unitId}}
+Authorization: Bearer {{token}}
+
+### Raw materials - list, read, create, update, delete
+GET {{api}}/raw-materials
+Authorization: Bearer {{token}}
+
+###
+GET {{api}}/raw-materials/{{rawMaterialId}}
+Authorization: Bearer {{token}}
+
+###
+POST {{api}}/raw-materials
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "unitId": "{{unitId}}",
+  "name": "Ayam",
+  "minimumStock": 5
+}
+
+###
+PUT {{api}}/raw-materials/{{rawMaterialId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "unitId": "{{unitId}}",
+  "name": "Ayam",
+  "minimumStock": 5
+}
+
+###
+DELETE {{api}}/raw-materials/{{rawMaterialId}}
+Authorization: Bearer {{token}}
+
+### Inventory - branch balances and low-stock status
+GET {{api}}/stocks
+Authorization: Bearer {{token}}
+
+###
+GET {{api}}/stocks?branchId={{branchId}}
+Authorization: Bearer {{token}}
+
+### Inventory - stock card movements
+GET {{api}}/stocks/movements?branchId={{branchId}}&rawMaterialId={{rawMaterialId}}
+Authorization: Bearer {{token}}
+
+###
+GET {{api}}/stocks/movements?branchId={{branchId}}&referenceId={{transferId}}
+Authorization: Bearer {{token}}
+
+###
+GET {{api}}/stocks/movements/00000000-0000-0000-0000-000000000011
+Authorization: Bearer {{token}}
+
+### Recipe-based production usage (all ingredients deducted atomically)
+POST {{api}}/stocks/consumptions
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "branchId": "{{branchId}}",
+  "productId": "{{productId}}",
+  "productQuantity": 2,
+  "notes": "Produksi pesanan"
+}
+
+### Purchase - create a multi-item purchase (multipart form, receipt optional)
+POST {{api}}/purchases
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=RazenBoundary
+
+--RazenBoundary
+Content-Disposition: form-data; name="request"
+Content-Type: application/json
+
+{
+  "branchId": "{{branchId}}",
+  "supplierName": "Pemasok Contoh",
+  "purchaseDate": "2026-12-02T10:00:00+07:00",
+  "paymentMethod": "CASH",
+  "notes": "Pembelian stok mingguan",
+  "items": [
+    {
+      "rawMaterialId": "{{rawMaterialId}}",
+      "unitId": "{{unitId}}",
+      "quantity": 10,
+      "unitPrice": 25000
+    }
+  ]
+}
+--RazenBoundary--
+
+###
+GET {{api}}/purchases?branchId={{branchId}}
+Authorization: Bearer {{token}}
+
+###
+GET {{api}}/purchases/{{purchaseId}}
+Authorization: Bearer {{token}}
+
+### Stock adjustment - waste/spoilage or staff meal
+POST {{api}}/stocks/adjustments
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "branchId": "{{branchId}}",
+  "rawMaterialId": "{{rawMaterialId}}",
+  "movementType": "WASTE_SPOILAGE",
+  "quantity": 0.5,
+  "reason": "Bahan rusak saat pemeriksaan"
+}
+
+### Stock opname - physical counts, calculated variances, and reasons
+POST {{api}}/stock-opnames
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "branchId": "{{branchId}}",
+  "opnameDate": "2026-12-02T10:00:00+07:00",
+  "notes": "Hitung stok penutupan",
+  "items": [
+    {
+      "rawMaterialId": "{{rawMaterialId}}",
+      "physicalStock": 8.5,
+      "reason": "Selisih hasil hitung"
+    }
+  ]
+}
+
+###
+GET {{api}}/stock-opnames?branchId={{branchId}}
+Authorization: Bearer {{token}}
+
+###
+GET {{api}}/stock-opnames/{{opnameId}}
+Authorization: Bearer {{token}}
+
+### Inter-branch transfer - initiate and deduct source stock
+POST {{api}}/stock-transfers
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "fromBranchId": "{{branchId}}",
+  "toBranchId": "00000000-0000-0000-0000-000000000008",
+  "rawMaterialId": "{{rawMaterialId}}",
+  "quantity": 2,
+  "notes": "Pengiriman stok"
+}
+
+###
+GET {{api}}/stock-transfers
+Authorization: Bearer {{token}}
+
+###
+GET {{api}}/stock-transfers/{{transferId}}
+Authorization: Bearer {{token}}
+
+### Confirm transfer receipt at destination branch
+PUT {{api}}/stock-transfers/{{transferId}}/receive
+Authorization: Bearer {{token}}
