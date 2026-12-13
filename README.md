@@ -108,17 +108,6 @@ Frontend tersedia di <http://localhost:3000>. `NEXT_PUBLIC_API_URL` pada `fronte
 - Produk dan kategori dinonaktifkan secara lunak agar riwayat transaksi tetap terjaga.
 - Sebelum transaksi pertama, Owner perlu mengisi resep produk. POS menandai dan menonaktifkan menu yang resepnya belum disetel agar stok dan HPP tidak tercatat keliru.
 
-## Demo gratis di Render
-
-`render.yaml` menyiapkan frontend Next.js, API .NET, dan PostgreSQL untuk demo. Paket gratis Render menidurkan web service setelah 15 menit tanpa trafik (permintaan pertama setelah tidur bisa lambat). Database gratis berakhir setelah 30 hari, dan berkas unggahan di server dapat hilang saat restart atau deploy. Jangan gunakan konfigurasi demo ini untuk data usaha sungguhan.
-
-1. Commit dan push perubahan proyek serta file deploy ini ke repositori GitHub yang terhubung ke Render. Pastikan repositori tidak berisi file `.env.local`, `appsettings.Development.json`, atau secret.
-2. Di Render, buat **Blueprint** dari repositori tersebut dan pilih `render.yaml`.
-3. Saat Render meminta `BootstrapUsers__OwnerPassword`, isi dengan password Owner kuat yang belum pernah dipakai. Simpan password itu; API perlu nilai tersebut saat pertama kali menginisialisasi database kosong.
-4. Deploy blueprint. URL frontend demo akan berbentuk `https://razen-demo-web.onrender.com`.
-
-Blueprint mengatur CORS untuk URL frontend tersebut. Jika Render memberi nama layanan/URL berbeda karena nama itu sudah dipakai, sesuaikan `AllowedOrigins__0` pada layanan API dan `NEXT_PUBLIC_API_URL` pada frontend di dashboard Render, lalu deploy ulang.
-
 ## Dokumen
 
 - `SRS_Ayam_Geprek_Razen_v1_HelTech.pdf` dan `.docx`
