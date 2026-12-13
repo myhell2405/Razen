@@ -20,7 +20,7 @@ public static class PurchaseEndpoints
     {
         var purchases = api.MapGroup("/purchases")
             .WithTags("Inventory - Purchases")
-            .RequireAuthorization();
+            .RequireAuthorization("Manager");
 
         purchases.MapGet("/", async Task<IResult> (
                 Guid? branchId,
@@ -37,7 +37,7 @@ public static class PurchaseEndpoints
             })
             .WithName("GetPurchases")
             .WithSummary("List purchases and their itemized receipts.")
-            .WithDescription("Owner/Admin may filter by branchId or omit it to view all branches. Employees are limited to their assigned branch.")
+            .WithDescription("Owners may filter by branchId or omit it to view all branches. Admins and employees are restricted to their assigned branch.")
             .Produces<IReadOnlyList<PurchaseResponse>>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status403Forbidden);
 

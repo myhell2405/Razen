@@ -19,6 +19,7 @@ import {
 } from "@/lib/reports";
 import { getLocalDateInputValue } from "@/components/OperationsCommon";
 import api from "@/lib/api";
+import CashierDashboard from "@/components/CashierDashboard";
 
 interface RevenueDay {
   date: string;
@@ -35,7 +36,13 @@ const quickActions = [
 
 export default function DashboardPage() {
   const { user } = useSession();
-  const canViewAll = user.role === "Owner" || user.role === "Admin";
+  return user.role === "Employee" ? <CashierDashboard /> : <OwnerDashboard />;
+}
+
+function OwnerDashboard() {
+  const { user } = useSession();
+  const canViewAll = user.role === "Owner";
+  const visibleQuickActions = quickActions.filter((action) => action.href === "/reports");
   const { branches, error: branchesError } = useOperationalBranches(canViewAll);
   const [branchId, setBranchId] = useState(user.branchId ?? "");
   const [startDate, setStartDate] = useState(getMonthStartInputValue());
@@ -76,12 +83,12 @@ export default function DashboardPage() {
         <div className="min-w-0">
           <p className="text-xs text-stone-500">Selamat datang,</p>
           <h2 className="truncate text-base font-bold text-stone-900">{user.fullName}</h2>
-          <p className="mt-0.5 text-xs text-stone-500">{canViewAll ? "Razen Food · Kelola operasional hari ini" : "Ringkasan operasional cabang Anda"}</p>
+          <p className="mt-0.5 text-xs text-stone-500">{canViewAll ? "Razen Food · Kelola operasional hari ini" : `Ringkasan operasional · ${user.branchName ?? "Cabang Anda"}`}</p>
         </div>
       </div>
 
-      <nav aria-label="Akses cepat" className="grid grid-cols-4 gap-2 sm:gap-4">
-        {quickActions.map((action) => (
+      <nav aria-label="Akses cepat" className="grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-4">
+        {visibleQuickActions.map((action) => (
           <Link key={action.href} href={action.href} className="flex flex-col items-center gap-1.5 rounded-xl bg-white px-1 py-3 text-center transition hover:shadow-sm">
             <span className={`grid h-12 w-12 place-items-center rounded-2xl text-2xl font-bold text-white ${action.color}`}>{action.icon}</span>
             <span className="text-[10px] font-semibold leading-tight text-stone-700 sm:text-xs">{action.label}</span>
@@ -102,7 +109,6 @@ export default function DashboardPage() {
       </div>
 
       {(branchesError || error) && <Notice error>{branchesError || error}</Notice>}
-      {!canViewAll && !user.branchId && <Notice error>Akun Employee belum ditetapkan ke cabang.</Notice>}
       {report && (
         <p className="-mt-4 text-[11px] text-stone-500">Periode {formatReportDate(report.startDate)} – {formatReportDate(report.endDate)}</p>
       )}
@@ -113,6 +119,7 @@ export default function DashboardPage() {
         </div>
       ) : report ? (
         <>
+          {report.uncostedOrderCount > 0 && <Notice error>{report.uncostedOrderCount} transaksi memiliki produk tanpa resep. HPP dan laba belum lengkap sampai resep produk dilengkapi.</Notice>}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <KpiCard title="Omzet" value={formatCurrency(report.todayGrossRevenue)} tone="blue" />
             <KpiCard title={report.canViewFinancials ? "Pendapatan Bersih" : "Shift Aktif"} value={report.canViewFinancials ? formatCurrency(report.todayNetProfit ?? 0) : report.activeOpenShifts.toLocaleString("id-ID")} tone="green" />
@@ -150,7 +157,7 @@ export default function DashboardPage() {
                       <h2 className="font-semibold">Peringatan stok menipis</h2>
                       <p className="mt-1 text-xs text-stone-500">{report.lowStockAlerts.length} bahan berada di bawah minimum.</p>
                     </div>
-                    <Link href="/purchases" className="shrink-0 text-xs font-semibold text-orange-800 hover:underline">Buat pembelian</Link>
+                    <span className="shrink-0 text-xs font-semibold text-stone-500">Tindak lanjut: Manajer Inventori</span>
                   </div>
                   <div className="mt-4 max-h-80 divide-y divide-stone-100 overflow-y-auto">
                     {report.lowStockAlerts.length === 0 ? <p className="py-8 text-center text-sm text-stone-500">Tidak ada peringatan stok.</p> : report.lowStockAlerts.map((alert) => (
@@ -184,7 +191,7 @@ export default function DashboardPage() {
               <section className="rounded-xl border border-stone-200 bg-white p-5">
                 <h2 className="font-semibold">Ringkasan shift</h2>
                 <p className="mt-2 text-sm leading-6 text-stone-500">
-                  Anda dapat melihat omzet dan jumlah shift untuk cabang sendiri. Data laba, HPP, serta audit keuangan hanya tersedia bagi Owner dan Admin.
+                  Ringkasan accounting untuk laporan usaha, laba rugi, dan pengeluaran.
                 </p>
                 <Link href="/shifts" className="mt-4 inline-flex rounded-lg bg-orange-700 px-4 py-2 text-sm font-semibold text-white">Lihat shift kasir</Link>
               </section>

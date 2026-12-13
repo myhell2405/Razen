@@ -20,6 +20,7 @@ public class Order
     public OrderStatus Status { get; set; } = OrderStatus.COMPLETED;
     public string? VoidReason { get; set; }
     public bool HasStockWarning { get; set; }
+    public bool HasUncostedItems { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public Branch Branch { get; set; } = null!;
     public DailyShift DailyShift { get; set; } = null!;

@@ -40,7 +40,7 @@ public static class CategoryEndpoints
                 var category = await service.CreateAsync(request, cancellationToken);
                 return TypedResults.Created($"/api/v1/categories/{category.Id}", category);
             })
-            .RequireAuthorization("OwnerAdmin")
+            .RequireAuthorization("Owner")
             .AddEndpointFilter<ValidationEndpointFilter<CreateCategoryRequest>>()
             .WithName("CreateCategory")
             .WithSummary("Create a product category.")
@@ -55,7 +55,7 @@ public static class CategoryEndpoints
                 var category = await service.UpdateAsync(id, request, cancellationToken);
                 return category is null ? TypedResults.NotFound() : TypedResults.Ok(category);
             })
-            .RequireAuthorization("OwnerAdmin")
+            .RequireAuthorization("Owner")
             .AddEndpointFilter<ValidationEndpointFilter<UpdateCategoryRequest>>()
             .WithName("UpdateCategory")
             .WithSummary("Update or reactivate a product category.")
@@ -70,7 +70,7 @@ public static class CategoryEndpoints
                 var deleted = await service.DeleteAsync(id, cancellationToken);
                 return deleted ? TypedResults.NoContent() : TypedResults.NotFound();
             })
-            .RequireAuthorization("OwnerAdmin")
+            .RequireAuthorization("Owner")
             .WithName("DeleteCategory")
             .WithSummary("Soft-delete a product category.")
             .ProducesProblem(StatusCodes.Status404NotFound);

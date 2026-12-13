@@ -3,8 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import axios from "axios";
-import api from "@/lib/api";
+import api, { getApiErrorMessage } from "@/lib/api";
 import { useSession } from "@/app/(protected)/layout";
 
 interface Product {
@@ -34,27 +33,14 @@ interface RecipeFormRow {
   quantityRequired: string;
 }
 
-interface ApiProblem {
-  title?: string;
-  detail?: string;
-  errors?: Record<string, string[]>;
-}
-
 function getErrorMessage(error: unknown): string {
-  if (axios.isAxiosError<ApiProblem>(error)) {
-    const problem = error.response?.data;
-    const validationMessage = problem?.errors
-      ? Object.values(problem.errors).flat().join(" ")
-      : "";
-    return validationMessage || problem?.detail || problem?.title || "Permintaan gagal diproses.";
-  }
-  return "Terjadi kesalahan yang tidak diketahui.";
+  return getApiErrorMessage(error);
 }
 
 export default function ProductRecipesPage() {
   const { id } = useParams<{ id: string }>();
   const { user } = useSession();
-  const canManage = user.role === "Owner" || user.role === "Admin";
+  const canManage = user.role === "Owner";
   const nextRowKey = useRef(1);
   const [product, setProduct] = useState<Product | null>(null);
   const [materials, setMaterials] = useState<RawMaterial[]>([]);

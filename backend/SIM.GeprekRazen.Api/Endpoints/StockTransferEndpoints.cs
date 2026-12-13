@@ -11,7 +11,7 @@ public static class StockTransferEndpoints
     {
         var transfers = api.MapGroup("/stock-transfers")
             .WithTags("Inventory - Transfers")
-            .RequireAuthorization();
+            .RequireAuthorization("Manager");
 
         transfers.MapGet("/", async Task<IResult> (
                 Guid? branchId,
@@ -28,17 +28,18 @@ public static class StockTransferEndpoints
             })
             .WithName("GetStockTransfers")
             .WithSummary("List inter-branch stock transfers.")
-            .WithDescription("Owner/Admin may filter by branchId or omit it to view all branches. Employees see only transfers involving their assigned branch.")
+            .WithDescription("Managers can transfer stock from their assigned branch and receive stock sent to that branch.")
             .Produces<IReadOnlyList<StockTransferResponse>>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status403Forbidden);
 
         transfers.MapGet("/{id:guid}", async Task<Results<Ok<StockTransferResponse>, ForbidHttpResult, NotFound>> (
                 Guid id,
+                Guid? branchId,
                 HttpContext context,
                 IInventoryService service,
                 CancellationToken cancellationToken) =>
             {
-                if (!BranchAccess.TryResolve(context.User, null, out var scopedBranchId))
+                if (!BranchAccess.TryResolve(context.User, branchId, out var scopedBranchId))
                 {
                     return TypedResults.Forbid();
                 }
@@ -76,11 +77,12 @@ public static class StockTransferEndpoints
 
         transfers.MapPut("/{id:guid}/receive", async Task<IResult> (
                 Guid id,
+                Guid? branchId,
                 HttpContext context,
                 IInventoryService service,
                 CancellationToken cancellationToken) =>
             {
-                if (!BranchAccess.TryResolve(context.User, null, out var allowedBranchId)
+                if (!BranchAccess.TryResolve(context.User, branchId, out var allowedBranchId)
                     || !BranchAccess.TryGetUserId(context.User, out var userId))
                 {
                     return TypedResults.Forbid();

@@ -64,7 +64,8 @@ public sealed class BranchService(AppDbContext dbContext) : IBranchService
             return false;
         }
 
-        var hasAssignedUsers = await dbContext.Users.AnyAsync(user => user.BranchId == id, cancellationToken);
+        var hasAssignedUsers = await dbContext.Users.AnyAsync(user => user.BranchId == id, cancellationToken)
+            || await dbContext.UserBranches.AnyAsync(assignment => assignment.BranchId == id, cancellationToken);
         var hasInventoryHistory = await dbContext.BranchStocks.AnyAsync(stock => stock.BranchId == id, cancellationToken)
             || await dbContext.Purchases.AnyAsync(purchase => purchase.BranchId == id, cancellationToken)
             || await dbContext.StockMovements.AnyAsync(movement => movement.BranchId == id, cancellationToken)

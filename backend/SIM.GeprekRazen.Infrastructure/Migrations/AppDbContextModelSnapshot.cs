@@ -205,6 +205,11 @@ namespace SIM.GeprekRazen.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("HasUncostedItems")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
                     b.Property<Guid>("BranchId")
                         .HasColumnType("uuid");
 
@@ -772,6 +777,21 @@ namespace SIM.GeprekRazen.Infrastructure.Migrations
                     b.ToTable("users", (string)null);
                 });
 
+            modelBuilder.Entity("SIM.GeprekRazen.Domain.Entities.UserBranch", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("UserId", "BranchId");
+
+                    b.HasIndex("BranchId");
+
+                    b.ToTable("user_branches", (string)null);
+                });
+
             modelBuilder.Entity("SIM.GeprekRazen.Domain.Entities.BranchStock", b =>
                 {
                     b.HasOne("SIM.GeprekRazen.Domain.Entities.Branch", "Branch")
@@ -1091,11 +1111,34 @@ namespace SIM.GeprekRazen.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("Branch");
+
+                    b.Navigation("BranchAssignments");
+                });
+
+            modelBuilder.Entity("SIM.GeprekRazen.Domain.Entities.UserBranch", b =>
+                {
+                    b.HasOne("SIM.GeprekRazen.Domain.Entities.Branch", "Branch")
+                        .WithMany("UserAssignments")
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("SIM.GeprekRazen.Domain.Entities.User", "User")
+                        .WithMany("BranchAssignments")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Branch");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("SIM.GeprekRazen.Domain.Entities.Branch", b =>
                 {
                     b.Navigation("Users");
+
+                    b.Navigation("UserAssignments");
                 });
 
             modelBuilder.Entity("SIM.GeprekRazen.Domain.Entities.DailyShift", b =>

@@ -1,18 +1,46 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import api from "@/lib/api";
 import { getInventoryError, type BranchOption } from "@/components/InventoryCommon";
+import {
+  ACTIVE_BRANCH_CHANGED_EVENT,
+  getActiveBranchId,
+  setActiveBranchId,
+  type AuthenticatedUser,
+} from "@/lib/auth";
 
-export function useOperationalBranches(canViewAll: boolean) {
+function subscribeToActiveBranch(callback: () => void) {
+  window.addEventListener(ACTIVE_BRANCH_CHANGED_EVENT, callback);
+  window.addEventListener("storage", callback);
+  return () => {
+    window.removeEventListener(ACTIVE_BRANCH_CHANGED_EVENT, callback);
+    window.removeEventListener("storage", callback);
+  };
+}
+
+export function useBranchSelection(user: AuthenticatedUser) {
+  const [ownerBranchId, setOwnerBranchId] = useState(user.branchId ?? "");
+  const activeBranchId = useSyncExternalStore(
+    subscribeToActiveBranch,
+    () => getActiveBranchId(user),
+    () => user.branchId ?? "",
+  );
+  const branchId = user.role === "Admin" ? activeBranchId : ownerBranchId;
+  const setBranchId = (nextBranchId: string) => {
+    if (user.role === "Admin") setActiveBranchId(user, nextBranchId);
+    else setOwnerBranchId(nextBranchId);
+  };
+  return [branchId, setBranchId] as const;
+}
+
+export function useOperationalBranches(enabled: boolean) {
   const [branches, setBranches] = useState<BranchOption[]>([]);
-  const [loading, setLoading] = useState(canViewAll);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!canViewAll) {
-      return;
-    }
+    if (!enabled) return;
     let active = true;
     api.get<BranchOption[]>("/branches")
       .then(({ data }) => {
@@ -27,9 +55,13 @@ export function useOperationalBranches(canViewAll: boolean) {
     return () => {
       active = false;
     };
-  }, [canViewAll]);
+  }, [enabled]);
 
-  return { branches, loading, error };
+  return {
+    branches: enabled ? branches : [],
+    loading: enabled && loading,
+    error: enabled ? error : "",
+  };
 }
 
 export const operationInputClass =

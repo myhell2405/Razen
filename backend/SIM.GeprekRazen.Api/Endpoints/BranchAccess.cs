@@ -10,23 +10,31 @@ internal static class BranchAccess
         out Guid? branchId)
     {
         var role = principal.FindFirst("Role")?.Value;
-        if (role is "Owner" or "Admin")
+        if (role == "Owner")
         {
             branchId = requestedBranchId;
             return true;
         }
 
-        if (role == "Employee"
-            && Guid.TryParse(principal.FindFirst("BranchId")?.Value, out var employeeBranchId)
-            && (!requestedBranchId.HasValue || requestedBranchId.Value == employeeBranchId))
+        var assignedBranchIds = GetAssignedBranchIds(principal);
+        if (role is "Admin" or "Employee"
+            && assignedBranchIds.Count > 0
+            && (!requestedBranchId.HasValue || assignedBranchIds.Contains(requestedBranchId.Value)))
         {
-            branchId = employeeBranchId;
+            branchId = requestedBranchId ?? assignedBranchIds[0];
             return true;
         }
 
         branchId = null;
         return false;
     }
+
+    public static IReadOnlyList<Guid> GetAssignedBranchIds(ClaimsPrincipal principal) =>
+        principal.FindAll("BranchId")
+            .Select(claim => Guid.TryParse(claim.Value, out var id) ? id : Guid.Empty)
+            .Where(id => id != Guid.Empty)
+            .Distinct()
+            .ToArray();
 
     public static bool TryGetUserId(ClaimsPrincipal principal, out Guid userId) =>
         Guid.TryParse(principal.FindFirst("UserId")?.Value, out userId);

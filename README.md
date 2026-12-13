@@ -70,14 +70,13 @@ dotnet tool install --global dotnet-ef --version 8.0.11
 dotnet ef database update --project backend/SIM.GeprekRazen.Infrastructure/SIM.GeprekRazen.Infrastructure.csproj --startup-project backend/SIM.GeprekRazen.Api/SIM.GeprekRazen.Api.csproj -- --environment Development
 ```
 
-Jika `dotnet-ef` versi 8 sudah tersedia, lewati perintah instalasi. Saat tabel pengguna masih kosong, API memerlukan password awal Owner dan Admin untuk membuat akun `owner` dan `admin`:
+Jika `dotnet-ef` versi 8 sudah tersedia, lewati perintah instalasi. Saat tabel pengguna masih kosong, API memerlukan password awal Owner untuk membuat akun Owner. Setelah masuk, Owner dapat membuat akun Admin dan Employee beserta cabangnya dari menu Pengguna:
 
 ```powershell
 $env:BootstrapUsers__OwnerPassword = "GANTI_PASSWORD_OWNER"
-$env:BootstrapUsers__AdminPassword = "GANTI_PASSWORD_ADMIN"
 ```
 
-Atur kedua password sebelum menjalankan API pertama kali. Seeder hanya membuat akun tersebut ketika tabel pengguna kosong. Simpan password ini dengan aman.
+Atur password sebelum menjalankan API pertama kali. Seeder tidak membuat akun demo atau password default dan akan gagal dengan pesan yang jelas jika database belum memiliki pengguna maupun password bootstrap. Simpan password ini dengan aman. Akun demo yang mungkin sudah dibuat oleh versi lama tidak dihapus otomatis; ubah password akun tersebut dari menu Pengguna.
 
 ### 3. Jalankan backend
 
@@ -107,6 +106,18 @@ Frontend tersedia di <http://localhost:3000>. `NEXT_PUBLIC_API_URL` pada `fronte
 - Laporan laba rugi, audit selisih, dan ekspor CSV tersedia untuk Owner/Admin.
 - Bukti pembelian yang diunggah disimpan lokal di `backend/SIM.GeprekRazen.Api/wwwroot/uploads/receipts/`; folder tersebut diabaikan Git.
 - Produk dan kategori dinonaktifkan secara lunak agar riwayat transaksi tetap terjaga.
+- Sebelum transaksi pertama, Owner perlu mengisi resep produk. POS menandai dan menonaktifkan menu yang resepnya belum disetel agar stok dan HPP tidak tercatat keliru.
+
+## Demo gratis di Render
+
+`render.yaml` menyiapkan frontend Next.js, API .NET, dan PostgreSQL untuk demo. Paket gratis Render menidurkan web service setelah 15 menit tanpa trafik (permintaan pertama setelah tidur bisa lambat). Database gratis berakhir setelah 30 hari, dan berkas unggahan di server dapat hilang saat restart atau deploy. Jangan gunakan konfigurasi demo ini untuk data usaha sungguhan.
+
+1. Commit dan push perubahan proyek serta file deploy ini ke repositori GitHub yang terhubung ke Render. Pastikan repositori tidak berisi file `.env.local`, `appsettings.Development.json`, atau secret.
+2. Di Render, buat **Blueprint** dari repositori tersebut dan pilih `render.yaml`.
+3. Saat Render meminta `BootstrapUsers__OwnerPassword`, isi dengan password Owner kuat yang belum pernah dipakai. Simpan password itu; API perlu nilai tersebut saat pertama kali menginisialisasi database kosong.
+4. Deploy blueprint. URL frontend demo akan berbentuk `https://razen-demo-web.onrender.com`.
+
+Blueprint mengatur CORS untuk URL frontend tersebut. Jika Render memberi nama layanan/URL berbeda karena nama itu sudah dipakai, sesuaikan `AllowedOrigins__0` pada layanan API dan `NEXT_PUBLIC_API_URL` pada frontend di dashboard Render, lalu deploy ulang.
 
 ## Dokumen
 

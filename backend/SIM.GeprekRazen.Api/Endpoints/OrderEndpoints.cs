@@ -12,7 +12,7 @@ public static class OrderEndpoints
     {
         var orders = api.MapGroup("/orders")
             .WithTags("Operations - POS Orders")
-            .RequireAuthorization();
+            .RequireAuthorization("Cashier");
 
         orders.MapGet("/", async Task<IResult> (
                 Guid? branchId,

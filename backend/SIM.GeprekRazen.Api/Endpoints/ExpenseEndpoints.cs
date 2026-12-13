@@ -12,7 +12,7 @@ public static class ExpenseEndpoints
     {
         var expenses = api.MapGroup("/expenses")
             .WithTags("Operations - Expenses")
-            .RequireAuthorization();
+            .RequireAuthorization("Owner");
 
         expenses.MapGet("/", async Task<IResult> (
                 Guid? branchId,

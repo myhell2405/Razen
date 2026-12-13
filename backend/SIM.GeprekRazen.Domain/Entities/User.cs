@@ -13,4 +13,5 @@ public class User
     public bool IsActive { get; set; } = true;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public Branch? Branch { get; set; }
+    public ICollection<UserBranch> BranchAssignments { get; set; } = new List<UserBranch>();
 }

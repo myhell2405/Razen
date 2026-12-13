@@ -50,6 +50,9 @@ public sealed class ReportService(AppDbContext dbContext) : IReportService
             order => (decimal?)order.TotalAmount,
             cancellationToken) ?? 0;
         var totalOrders = await completedOrders.CountAsync(cancellationToken);
+        var uncostedOrderCount = await completedOrders.CountAsync(
+            order => order.HasUncostedItems,
+            cancellationToken);
         var activeOpenShifts = await ApplyBranch(
                 dbContext.DailyShifts.AsNoTracking()
                     .Where(shift => shift.Status == DailyShiftStatus.OPEN),
@@ -97,6 +100,7 @@ public sealed class ReportService(AppDbContext dbContext) : IReportService
             todayNetProfit,
             periodNetProfit,
             totalOrders,
+            uncostedOrderCount,
             activeOpenShifts,
             lowStockAlerts,
             topProducts,
@@ -120,6 +124,7 @@ public sealed class ReportService(AppDbContext dbContext) : IReportService
 
         var revenue = await orders.SumAsync(order => (decimal?)order.TotalAmount, cancellationToken) ?? 0;
         var totalCogs = await orders.SumAsync(order => (decimal?)order.TotalCogs, cancellationToken) ?? 0;
+        var uncostedOrderCount = await orders.CountAsync(order => order.HasUncostedItems, cancellationToken);
         var orderTypeTotals = await orders
             .GroupBy(order => order.OrderType)
             .Select(group => new
@@ -230,6 +235,7 @@ public sealed class ReportService(AppDbContext dbContext) : IReportService
             totalCogs,
             grossProfit,
             grossMarginPercentage,
+            uncostedOrderCount,
             totalExpenses,
             expenseBreakdown,
             wasteAndStaffMealCost,
@@ -359,17 +365,26 @@ public sealed class ReportService(AppDbContext dbContext) : IReportService
         {
             items = items.Where(item => item.Order.BranchId == branchId.Value);
         }
-        return await items
+        var topProducts = await items
             .GroupBy(item => new { item.ProductId, item.Product.Name })
-            .Select(group => new TopSellingProductResponse(
+            .Select(group => new
+            {
                 group.Key.ProductId,
-                group.Key.Name,
-                group.Sum(item => item.Quantity),
-                group.Sum(item => item.Subtotal)))
+                ProductName = group.Key.Name,
+                QuantitySold = group.Sum(item => item.Quantity),
+                Revenue = group.Sum(item => item.Subtotal)
+            })
             .OrderByDescending(product => product.QuantitySold)
             .ThenByDescending(product => product.Revenue)
             .Take(5)
             .ToListAsync(cancellationToken);
+        return topProducts
+            .Select(product => new TopSellingProductResponse(
+                product.ProductId,
+                product.ProductName,
+                product.QuantitySold,
+                product.Revenue))
+            .ToList();
     }
 
     private async Task<IReadOnlyList<DailyRevenueTrendResponse>> GetDailyRevenueTrendAsync(

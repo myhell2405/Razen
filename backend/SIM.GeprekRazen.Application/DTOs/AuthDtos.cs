@@ -16,7 +16,10 @@ public sealed record AuthenticatedUserResponse(
     string Username,
     string FullName,
     string Role,
-    Guid? BranchId);
+    Guid? BranchId,
+    string? BranchName,
+    IReadOnlyList<Guid> BranchIds,
+    IReadOnlyList<string> BranchNames);
 
 /// <summary>JWT access token and authenticated account details.</summary>
 public sealed record LoginResponse(

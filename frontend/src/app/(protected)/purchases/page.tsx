@@ -15,6 +15,7 @@ import {
   useInventoryOptions,
 } from "@/components/InventoryCommon";
 import api from "@/lib/api";
+import { useBranchSelection } from "@/components/OperationsCommon";
 
 interface PurchaseLine {
   id: string;
@@ -55,9 +56,9 @@ function localDateTimeValue(): string {
 export default function PurchasesPage() {
   const { user } = useSession();
   const { branches, materials, loading: optionsLoading, error: optionsError } = useInventoryOptions();
-  const canViewAll = user.role === "Owner" || user.role === "Admin";
+  const canViewAll = user.role === "Owner";
   const rowKey = useRef(1);
-  const [branchId, setBranchId] = useState(user.branchId ?? "");
+  const [branchId, setBranchId] = useBranchSelection(user);
   const [supplierName, setSupplierName] = useState("");
   const [purchaseDate, setPurchaseDate] = useState(localDateTimeValue);
   const [paymentMethod, setPaymentMethod] = useState("CASH");
@@ -165,7 +166,7 @@ export default function PurchasesPage() {
 
       {(optionsError || error) && <Notice error>{optionsError || error}</Notice>}
       {notice && <Notice>{notice}</Notice>}
-      {!canViewAll && !user.branchId && <Notice error>Akun Employee belum ditetapkan ke cabang.</Notice>}
+      {!canViewAll && !user.branchId && <Notice error>Akun Manajer belum ditetapkan ke cabang.</Notice>}
 
       <form onSubmit={(event) => void submitPurchase(event)} className="mt-6 rounded-xl border border-stone-200 bg-white p-5 sm:p-6">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

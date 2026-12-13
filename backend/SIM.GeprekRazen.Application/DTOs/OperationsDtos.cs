@@ -108,6 +108,7 @@ public sealed record OrderResponse(
     OrderStatus Status,
     string? VoidReason,
     bool HasStockWarning,
+    bool HasUncostedItems,
     DateTimeOffset CreatedAt,
     IReadOnlyList<OrderItemResponse> Items);
 

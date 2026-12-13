@@ -6,9 +6,17 @@ import { useRouter, usePathname } from "next/navigation";
 import { Suspense, createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import {
   AUTH_EXPIRED_EVENT,
+  ACTIVE_BRANCH_CHANGED_EVENT,
   clearSession,
+  getActiveBranchId,
+  getHomePath,
+  getRoleLabel,
+  getSerializedUserSnapshot,
+  readSession,
+  setActiveBranchId,
   SESSION_CHANGED_EVENT,
   type AuthenticatedUser,
+  type UserRole,
 } from "@/lib/auth";
 
 interface SessionContextValue {
@@ -27,10 +35,6 @@ function subscribeToSession(callback: () => void) {
   };
 }
 
-function getStoredUser(): string | null {
-  return localStorage.getItem("razen.authenticatedUser");
-}
-
 function getServerUser(): null {
   return null;
 }
@@ -41,62 +45,79 @@ export function useSession(): SessionContextValue {
   return context;
 }
 
-type NavigationLink = { href: string; label: string };
+type NavigationLink = { href: string; label: string; roles?: readonly UserRole[] };
 type NavigationGroup = { label: string; links: NavigationLink[] };
 
+const cashierRoles: readonly UserRole[] = ["Employee"];
+const managerRoles: readonly UserRole[] = ["Admin"];
+const ownerRoles: readonly UserRole[] = ["Owner"];
+const inventoryDataRoles: readonly UserRole[] = ["Admin"];
+
 const managementLinks: NavigationLink[] = [
-  { href: "/branches", label: "Cabang" },
-  { href: "/users", label: "Pengguna" },
+  { href: "/branches", label: "Cabang", roles: ownerRoles },
+  { href: "/users", label: "Pengguna", roles: ownerRoles },
+  { href: "/products", label: "Produk & resep", roles: ownerRoles },
+  { href: "/categories", label: "Kategori produk", roles: ownerRoles },
 ];
 
 const navigationGroups: NavigationGroup[] = [
   {
     label: "Dashboard",
-    links: [{ href: "/dashboard", label: "Dashboard" }],
+    links: [
+      { href: "/dashboard", label: "Dashboard Kasir", roles: cashierRoles },
+      { href: "/dashboard", label: "Ringkasan usaha", roles: ownerRoles },
+    ],
   },
   {
-    label: "Operasional",
+    label: "Kasir",
     links: [
-      { href: "/pos", label: "Kasir POS" },
-      { href: "/orders", label: "Transaksi penjualan" },
-      { href: "/shifts", label: "Shift kasir" },
-      { href: "/expenses", label: "Pengeluaran" },
+      { href: "/pos", label: "Mulai transaksi", roles: cashierRoles },
+      { href: "/orders", label: "Riwayat penjualan", roles: cashierRoles },
+      { href: "/shifts", label: "Shift kasir", roles: cashierRoles },
     ],
   },
   {
     label: "Inventori",
     links: [
-      { href: "/stocks", label: "Monitoring stok" },
-      { href: "/purchases", label: "Pembelian" },
-      { href: "/stocks/opname", label: "Stok opname" },
-      { href: "/stocks/waste", label: "Barang rusak / konsumsi" },
-      { href: "/stocks/transfers", label: "Transfer antarcabang" },
+      { href: "/stocks", label: "Stok & kartu stok", roles: managerRoles },
+      { href: "/purchases", label: "Catat pembelian", roles: managerRoles },
+      { href: "/stocks/opname", label: "Stok opname", roles: managerRoles },
+      { href: "/stocks/waste", label: "Barang rusak / konsumsi", roles: managerRoles },
+      { href: "/stocks/transfers", label: "Transfer antarcabang", roles: managerRoles },
+      { href: "/raw-materials", label: "Bahan baku", roles: inventoryDataRoles },
+      { href: "/units", label: "Satuan", roles: inventoryDataRoles },
     ],
   },
   {
-    label: "Data master",
+    label: "Accounting",
     links: [
-      { href: "/products", label: "Master produk" },
-      { href: "/categories", label: "Kategori produk" },
-      { href: "/raw-materials", label: "Bahan baku" },
-      { href: "/units", label: "Satuan" },
-    ],
-  },
-  {
-    label: "Laporan",
-    links: [
-      { href: "/reports", label: "Ringkasan laporan" },
-      { href: "/reports/profit-loss", label: "Laporan laba rugi" },
-      { href: "/reports/audit", label: "Audit selisih" },
+      { href: "/expenses", label: "Pengeluaran", roles: ownerRoles },
+      { href: "/reports", label: "Ringkasan accounting", roles: ownerRoles },
+      { href: "/reports/profit-loss", label: "Laba rugi", roles: ownerRoles },
+      { href: "/reports/audit", label: "Audit selisih", roles: ownerRoles },
     ],
   },
 ];
 
+const roleRoutes: Record<UserRole, readonly string[]> = {
+  Employee: ["/dashboard", "/pos", "/orders", "/shifts"],
+  Admin: ["/stocks", "/purchases", "/stocks/opname", "/stocks/waste", "/stocks/transfers", "/raw-materials", "/units"],
+  Owner: ["/dashboard", "/expenses", "/reports", "/branches", "/users", "/products", "/categories"],
+};
+
+function hasPageAccess(role: UserRole, branchId: string | null, pathname: string): boolean {
+  if (role !== "Owner" && !branchId) return false;
+  return roleRoutes[role].some((route) =>
+    pathname === route || pathname.startsWith(`${route}/`),
+  );
+}
+
 export default function ProtectedLayout({ children }: LayoutProps<"/">) {
-  const serializedUser = useSyncExternalStore(subscribeToSession, getStoredUser, getServerUser);
+  const serializedUser = useSyncExternalStore(subscribeToSession, getSerializedUserSnapshot, getServerUser);
   const router = useRouter();
   const pathname = usePathname();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [mobileMenu, setMobileMenu] = useState({ open: false, path: "" });
+  const mobileMenuOpen = mobileMenu.open && mobileMenu.path === pathname;
   const user = useMemo(() => {
     if (!serializedUser) return null;
     try {
@@ -113,6 +134,27 @@ export default function ProtectedLayout({ children }: LayoutProps<"/">) {
   }, [router, user]);
 
   useEffect(() => {
+    if (!serializedUser) return;
+    const session = readSession();
+    if (!session) {
+      router.replace("/login");
+      return;
+    }
+    const remainingMs = Date.parse(session.expiresAt) - Date.now();
+    const timeout = window.setTimeout(() => {
+      clearSession();
+      router.replace("/login");
+    }, Math.max(0, remainingMs));
+    return () => window.clearTimeout(timeout);
+  }, [router, serializedUser]);
+
+  useEffect(() => {
+    if (user && !hasPageAccess(user.role, user.branchId, pathname)) {
+      router.replace(getHomePath(user.role));
+    }
+  }, [pathname, router, user]);
+
+  useEffect(() => {
     const expireSession = () => {
       clearSession();
       router.replace("/login");
@@ -121,21 +163,21 @@ export default function ProtectedLayout({ children }: LayoutProps<"/">) {
     return () => window.removeEventListener(AUTH_EXPIRED_EVENT, expireSession);
   }, [router]);
 
-  useEffect(() => setMobileMenuOpen(false), [pathname]);
-
   const logout = () => {
     clearSession();
     router.replace("/login");
   };
-  const canManage = user?.role === "Owner" || user?.role === "Admin";
   const visibleGroups = navigationGroups
     .map((group) => ({
       ...group,
       links: group.links.filter((link) =>
-        canManage || !link.href.startsWith("/reports/") || link.href === "/dashboard",
+        Boolean(user && link.roles?.includes(user.role)),
       ),
     }))
     .filter((group) => group.links.length > 0);
+  const visibleManagementLinks = managementLinks.filter((link) =>
+    Boolean(user && link.roles?.includes(user.role)),
+  );
   const pathSegments = pathname.split("/").filter(Boolean);
   const pageTitle = pathname === "/dashboard" ? "Beranda"
     : pathname === "/pos" ? "Penjualan"
@@ -143,7 +185,9 @@ export default function ProtectedLayout({ children }: LayoutProps<"/">) {
         : pathname === "/reports" ? "Laporan"
           : pathname.startsWith("/reports/profit-loss") ? "Laporan Keuangan"
               : pathname === "/expenses" ? "Biaya"
-                : pathname.startsWith("/stocks") ? "Laporan Stok"
+        : pathname.startsWith("/stocks") ? "Persediaan"
+                  : pathname.startsWith("/raw-materials") ? "Bahan baku"
+                    : pathname === "/units" ? "Satuan"
                   : pathname === "/shifts" ? "Shift Kasir"
                     : pathname === "/purchases" ? "Pembelian"
                       : pathSegments[pathSegments.length - 1]?.replaceAll("-", " ").replace(/\b\w/g, (letter) => letter.toUpperCase()) ?? "Razen";
@@ -156,11 +200,36 @@ export default function ProtectedLayout({ children }: LayoutProps<"/">) {
     );
   }
 
+  if (!user.branchId && user.role !== "Owner") {
+    return (
+      <main className="grid min-h-screen place-items-center bg-[#f7f7f8] p-6 text-center">
+        <div>
+          <h1 className="text-xl font-bold text-stone-900">Cabang belum ditetapkan</h1>
+          <p className="mt-2 text-sm text-stone-600">Hubungi Owner untuk menetapkan cabang pada akun Anda.</p>
+        </div>
+      </main>
+    );
+  }
+
+  if (!hasPageAccess(user.role, user.branchId, pathname)) {
+    return (
+      <main className="grid min-h-screen place-items-center bg-[#f7f7f8] p-6 text-center">
+        <div>
+          <h1 className="text-xl font-bold text-stone-900">Halaman ini tidak tersedia untuk akun {getRoleLabel(user.role)}</h1>
+          <p className="mt-2 text-sm text-stone-600">Gunakan menu yang tersedia untuk membuka fitur akun Anda.</p>
+          <Link href={getHomePath(user.role)} className="mt-5 inline-flex rounded-lg bg-orange-700 px-4 py-2 text-sm font-semibold text-white">
+            Kembali ke halaman utama
+          </Link>
+        </div>
+      </main>
+    );
+  }
+
   return (
     <SessionContext.Provider value={{ user, logout }}>
       <div className="min-h-screen bg-[#f7f7f8] text-stone-900">
         <aside className="fixed inset-y-0 left-0 z-20 hidden w-[17rem] flex-col border-r border-stone-200 bg-white lg:flex">
-          <Link href="/dashboard" className="flex items-center gap-3 border-b border-stone-100 px-6 py-5">
+          <Link href={getHomePath(user.role)} className="flex items-center gap-3 border-b border-stone-100 px-6 py-5">
             <span className="grid h-11 w-11 place-items-center rounded-2xl bg-[#bf111b] text-xl font-black text-white shadow-sm shadow-red-900/20">R</span>
             <span>
               <span className="block text-lg font-black tracking-tight text-stone-900">RAZEN</span>
@@ -168,7 +237,7 @@ export default function ProtectedLayout({ children }: LayoutProps<"/">) {
             </span>
           </Link>
           <Suspense fallback={<nav aria-label="Navigasi utama" className="flex-1" />}>
-            <DesktopNavigation groups={visibleGroups} managementLinks={managementLinks} canManage={canManage} />
+            <DesktopNavigation groups={visibleGroups} managementLinks={visibleManagementLinks} canManage={visibleManagementLinks.length > 0} />
           </Suspense>
           <div className="border-t border-stone-100 p-4">
             <div className="flex items-center gap-3 rounded-xl bg-stone-50 p-3">
@@ -177,7 +246,7 @@ export default function ProtectedLayout({ children }: LayoutProps<"/">) {
               </span>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold">{user.fullName}</p>
-                <p className="mt-0.5 text-xs text-stone-500">{user.role}</p>
+                <p className="mt-0.5 text-xs text-stone-500">{getRoleLabel(user.role)}</p>
               </div>
             </div>
             <button
@@ -193,34 +262,40 @@ export default function ProtectedLayout({ children }: LayoutProps<"/">) {
         <div className="lg:pl-[17rem]">
           <header className="sticky top-0 z-10 border-b border-stone-200/80 bg-white/95 shadow-sm shadow-stone-900/[0.02] backdrop-blur lg:bg-white">
             <div className="hidden h-[4.25rem] items-center justify-between px-4 sm:px-7 lg:flex">
-              <div className="hidden text-sm font-medium text-stone-500 lg:block">Sistem Operasional <span className="mx-1.5 text-stone-300">/</span><span className="text-stone-800">Ayam Geprek Razen</span></div>
+              <div className="hidden text-sm font-medium text-stone-500 lg:block">Sistem Operasional <span className="mx-1.5 text-stone-300">/</span>{user.role === "Owner" ? <span className="text-stone-800">Semua cabang</span> : user.role === "Admin" && (user.branchIds?.length ?? 0) > 1 ? <ManagerBranchSwitcher user={user} /> : <span className="text-stone-800">{user.branchName ?? "Cabang ditetapkan"}</span>}</div>
               <div className="ml-auto flex items-center gap-3">
                 <div className="text-right">
                   <p className="text-sm font-semibold text-stone-800">{user.fullName}</p>
-                  <p className="text-xs text-stone-500">{user.role}</p>
+                <p className="text-xs text-stone-500">{getRoleLabel(user.role)}</p>
                 </div>
               </div>
             </div>
             <div className="relative flex h-14 items-center justify-between bg-[#bf111b] px-4 text-white lg:hidden">
-              <button type="button" onClick={() => setMobileMenuOpen((open) => !open)} aria-label={mobileMenuOpen ? "Tutup navigasi" : "Buka navigasi"} aria-expanded={mobileMenuOpen} className="grid h-10 w-10 place-items-center rounded-lg hover:bg-white/10">
+              <button type="button" onClick={() => setMobileMenu({ open: !mobileMenuOpen, path: pathname })} aria-label={mobileMenuOpen ? "Tutup navigasi" : "Buka navigasi"} aria-expanded={mobileMenuOpen} className="grid h-10 w-10 place-items-center rounded-lg hover:bg-white/10">
                 <MenuGlyph open={mobileMenuOpen} />
               </button>
-              {pathname === "/dashboard" ? (
+              {pathname === getHomePath(user.role) ? (
                 <Image src="/razen-logo-header.png" alt="Ayam Geprek Razen" width={180} height={48} className="h-10 w-[150px] object-contain" priority />
               ) : (
-                <h1 className="truncate text-lg font-bold capitalize">{pageTitle}</h1>
+                <div className="min-w-0 text-center">
+                  <h1 className="truncate text-lg font-bold capitalize">{pageTitle}</h1>
+                  {user.role === "Admin" && (user.branchIds?.length ?? 0) > 1
+                    ? <ManagerActiveBranchName user={user} />
+                    : user.role !== "Owner" && <p className="truncate text-[10px] leading-tight text-white/80">{user.branchName ?? "Cabang ditetapkan"}</p>}
+                </div>
               )}
               <span className="grid h-9 w-9 place-items-center rounded-full bg-white/15 text-sm font-bold">{user.fullName.slice(0, 1).toUpperCase()}</span>
             </div>
           </header>
           {mobileMenuOpen && (
-            <div className="fixed inset-0 z-40 lg:hidden" onClick={() => setMobileMenuOpen(false)}>
+            <div className="fixed inset-0 z-40 lg:hidden" onClick={() => setMobileMenu({ open: false, path: pathname })}>
               <div role="region" aria-label="Menu navigasi" className="absolute left-3 top-[4.5rem] max-h-[calc(100dvh-6rem)] w-[min(94vw,420px)] overflow-y-auto rounded-2xl border border-stone-200 bg-white p-4 shadow-2xl" onClick={(event) => event.stopPropagation()}>
                 <div className="mb-4 flex items-center justify-between border-b border-stone-100 pb-3">
-                  <div><p className="font-black text-[#bf111b]">AYAM GEPREK RAZEN</p><p className="mt-1 text-xs text-stone-500">{user.fullName} | {user.role}</p></div>
-                  <button type="button" onClick={() => setMobileMenuOpen(false)} aria-label="Tutup navigasi" className="grid h-9 w-9 place-items-center rounded-lg text-stone-500 hover:bg-stone-100"><MenuGlyph open /></button>
+                  <div><p className="font-black text-[#bf111b]">AYAM GEPREK RAZEN</p><p className="mt-1 text-xs text-stone-500">{user.fullName} | {getRoleLabel(user.role)}</p></div>
+                  <button type="button" onClick={() => setMobileMenu({ open: false, path: pathname })} aria-label="Tutup navigasi" className="grid h-9 w-9 place-items-center rounded-lg text-stone-500 hover:bg-stone-100"><MenuGlyph open /></button>
                 </div>
-                <GroupedNavigation groups={[...visibleGroups, ...(canManage ? [{ label: "Pengaturan", links: managementLinks }] : [])]} pathname={pathname} onNavigate={() => setMobileMenuOpen(false)} mobile />
+                {user.role === "Admin" && (user.branchIds?.length ?? 0) > 1 && <ManagerBranchSwitcher user={user} compact />}
+                <GroupedNavigation groups={[...visibleGroups, ...(visibleManagementLinks.length > 0 ? [{ label: "Pengaturan", links: visibleManagementLinks }] : [])]} pathname={pathname} onNavigate={() => setMobileMenu({ open: false, path: pathname })} mobile />
                 <button type="button" onClick={logout} className="mt-4 w-full rounded-lg border border-stone-200 px-3 py-2.5 text-left text-sm font-semibold text-stone-700">Keluar</button>
               </div>
             </div>
@@ -230,6 +305,45 @@ export default function ProtectedLayout({ children }: LayoutProps<"/">) {
       </div>
     </SessionContext.Provider>
   );
+}
+
+function subscribeToActiveBranch(callback: () => void) {
+  window.addEventListener(ACTIVE_BRANCH_CHANGED_EVENT, callback);
+  window.addEventListener("storage", callback);
+  return () => {
+    window.removeEventListener(ACTIVE_BRANCH_CHANGED_EVENT, callback);
+    window.removeEventListener("storage", callback);
+  };
+}
+
+function ManagerBranchSwitcher({ user, compact = false }: { user: AuthenticatedUser; compact?: boolean }) {
+  const branchIds = user.branchIds?.length ? user.branchIds : user.branchId ? [user.branchId] : [];
+  const branchNames = user.branchNames?.length ? user.branchNames : user.branchName ? [user.branchName] : [];
+  const branchId = useSyncExternalStore(
+    subscribeToActiveBranch,
+    () => getActiveBranchId(user),
+    () => user.branchId ?? "",
+  );
+  return (
+    <label className={`inline-flex items-center gap-2 ${compact ? "mb-4 w-full rounded-lg bg-stone-50 px-3 py-2 text-xs font-semibold text-stone-700" : "text-stone-800"}`}>
+      <span className={compact ? "shrink-0" : ""}>Cabang aktif</span>
+      <select value={branchId} onChange={(event) => setActiveBranchId(user, event.target.value)} aria-label="Pilih cabang aktif" className={`rounded-md border border-stone-200 bg-white px-2 py-1.5 text-sm font-semibold ${compact ? "min-w-0 flex-1" : "max-w-56"}`}>
+        {branchIds.map((id, index) => <option key={id} value={id}>{branchNames[index] ?? `Cabang ${index + 1}`}</option>)}
+      </select>
+    </label>
+  );
+}
+
+function ManagerActiveBranchName({ user }: { user: AuthenticatedUser }) {
+  const branchId = useSyncExternalStore(
+    subscribeToActiveBranch,
+    () => getActiveBranchId(user),
+    () => user.branchId ?? "",
+  );
+  const branchIds = user.branchIds?.length ? user.branchIds : user.branchId ? [user.branchId] : [];
+  const branchNames = user.branchNames?.length ? user.branchNames : user.branchName ? [user.branchName] : [];
+  const activeIndex = branchIds.indexOf(branchId);
+  return <p className="truncate text-[10px] leading-tight text-white/80">{branchNames[activeIndex] ?? "Cabang ditetapkan"}</p>;
 }
 
 function DesktopNavigation({

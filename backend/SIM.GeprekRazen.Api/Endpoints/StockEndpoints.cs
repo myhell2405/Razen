@@ -11,7 +11,7 @@ public static class StockEndpoints
     {
         var stocks = api.MapGroup("/stocks")
             .WithTags("Inventory - Stocks")
-            .RequireAuthorization();
+            .RequireAuthorization("Manager");
 
         stocks.MapGet("/", async Task<IResult> (
                 Guid? branchId,
@@ -28,7 +28,7 @@ public static class StockEndpoints
             })
             .WithName("GetBranchStocks")
             .WithSummary("List branch stock balances with minimum-stock alerts.")
-            .WithDescription("Owner/Admin may filter by branchId or omit it to view all branches. Employees are limited to their assigned branch.")
+            .WithDescription("Owners may filter by branchId or omit it to view all branches. Admins and employees are restricted to their assigned branch.")
             .Produces<IReadOnlyList<BranchStockResponse>>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status403Forbidden);
 
@@ -53,7 +53,7 @@ public static class StockEndpoints
             })
             .WithName("GetStockMovements")
             .WithSummary("List stock card movements.")
-            .WithDescription("Owner/Admin may view all branches or filter by branch. Employees are restricted to their branch.")
+            .WithDescription("Owners may view all branches or filter by branch. Admins and employees are restricted to their assigned branch.")
             .Produces<IReadOnlyList<StockMovementResponse>>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status403Forbidden);
 
@@ -95,7 +95,7 @@ public static class StockEndpoints
             .AddEndpointFilter<ValidationEndpointFilter<CreateProductionConsumptionRequest>>()
             .WithName("CreateProductionConsumption")
             .WithSummary("Deduct recipe ingredients for a production or sale quantity.")
-            .WithDescription("Requires an active product with a recipe configured by an Owner/Admin. Deducts all ingredients atomically.")
+            .WithDescription("Requires an active product with a recipe configured by an Owner. Deducts all ingredients atomically.")
             .Produces<ProductionConsumptionResponse>(StatusCodes.Status201Created)
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status403Forbidden)

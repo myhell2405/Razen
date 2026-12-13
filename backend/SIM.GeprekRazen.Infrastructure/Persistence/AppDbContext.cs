@@ -7,6 +7,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 {
     public DbSet<Branch> Branches => Set<Branch>();
     public DbSet<User> Users => Set<User>();
+    public DbSet<UserBranch> UserBranches => Set<UserBranch>();
     public DbSet<ProductCategory> ProductCategories => Set<ProductCategory>();
     public DbSet<Product> Products => Set<Product>();
     public DbSet<Unit> Units => Set<Unit>();
@@ -49,6 +50,21 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
                 .WithMany(branch => branch.Users)
                 .HasForeignKey(user => user.BranchId)
                 .OnDelete(DeleteBehavior.SetNull);
+            entity.HasMany(user => user.BranchAssignments)
+                .WithOne(assignment => assignment.User)
+                .HasForeignKey(assignment => assignment.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<UserBranch>(entity =>
+        {
+            entity.ToTable("user_branches");
+            entity.HasKey(assignment => new { assignment.UserId, assignment.BranchId });
+            entity.HasOne(assignment => assignment.Branch)
+                .WithMany(branch => branch.UserAssignments)
+                .HasForeignKey(assignment => assignment.BranchId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasIndex(assignment => assignment.BranchId);
         });
 
         modelBuilder.Entity<ProductCategory>(entity =>
@@ -305,6 +321,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             entity.Property(order => order.ChangeAmount).HasPrecision(12, 2);
             entity.Property(order => order.Status).HasConversion<string>().HasMaxLength(20);
             entity.Property(order => order.VoidReason).HasMaxLength(500);
+            entity.Property(order => order.HasUncostedItems).HasDefaultValue(false);
             entity.Property(order => order.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.HasIndex(order => order.OrderNumber).IsUnique();
             entity.HasIndex(order => new { order.BranchId, order.CreatedAt });

@@ -4,13 +4,14 @@ import { FormEvent, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import axios from "axios";
-import api from "@/lib/api";
-import { saveSession, type LoginResponse } from "@/lib/auth";
+import api, { getApiErrorMessage } from "@/lib/api";
+import { getHomePath, saveSession, type LoginResponse } from "@/lib/auth";
 
 export default function LoginPage() {
   const router = useRouter();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -21,12 +22,12 @@ export default function LoginPage() {
     try {
       const { data } = await api.post<LoginResponse>("/auth/login", { username, password });
       saveSession(data);
-      router.replace("/dashboard");
+      router.replace(getHomePath(data.user.role));
     } catch (requestError: unknown) {
       if (axios.isAxiosError(requestError) && requestError.response?.status === 401) {
         setError("Username atau password tidak sesuai.");
       } else {
-        setError("Tidak dapat menghubungi server. Pastikan API sedang berjalan.");
+        setError(getApiErrorMessage(requestError));
       }
     } finally {
       setSubmitting(false);
@@ -104,15 +105,24 @@ export default function LoginPage() {
               </label>
               <label className="block text-sm font-semibold text-stone-700">
                 Password
+                <span className="relative mt-2 block">
                 <input
-                  type="password"
+                  type={showPassword ? "text" : "password"}
                   autoComplete="current-password"
                   required
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
                   placeholder="Masukkan password"
-                  className="mt-2 w-full rounded-xl border border-stone-200 bg-stone-50/60 px-4 py-3 text-sm outline-none transition placeholder:text-stone-400 focus:border-orange-600 focus:bg-white focus:ring-4 focus:ring-orange-100"
+                  className="w-full rounded-xl border border-stone-200 bg-stone-50/60 px-4 py-3 pr-12 text-sm outline-none transition placeholder:text-stone-400 focus:border-orange-600 focus:bg-white focus:ring-4 focus:ring-orange-100"
                 />
+                <button type="button" onClick={() => setShowPassword((current) => !current)} aria-label={showPassword ? "Sembunyikan password" : "Tampilkan password"} aria-pressed={showPassword} className="absolute inset-y-0 right-0 grid w-12 place-items-center rounded-r-xl text-stone-500 hover:bg-stone-100 hover:text-stone-800">
+                  {showPassword ? (
+                    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M3 3l18 18M10.6 10.7a2 2 0 002.7 2.7"/><path d="M9.9 5.2A10.8 10.8 0 0112 5c5.2 0 8.8 4.4 9.5 6.1a2 2 0 010 1.8 12.4 12.4 0 01-3.2 3.9M6.2 6.3a12.6 12.6 0 00-3.7 4.8 2 2 0 000 1.8C3.2 14.6 6.8 19 12 19c1 0 2-.2 2.9-.5"/></svg>
+                  ) : (
+                    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M2.5 12s3.3-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.3 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.7"/></svg>
+                  )}
+                </button>
+                </span>
               </label>
               {error && (
                 <p role="alert" className="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
@@ -127,6 +137,9 @@ export default function LoginPage() {
                 {submitting ? "Memverifikasi..." : "Login"}
               </button>
             </form>
+            <p className="mt-3 text-center text-xs leading-5 text-stone-500">
+              Sesi kasir berlaku maksimal 12 jam. Refresh halaman aman; menutup tab akan mengakhiri sesi.
+            </p>
             <p className="mt-5 text-center text-xs text-stone-500">
               © 2026{" "}
               <a

@@ -19,6 +19,7 @@ publish/
 backend/**/appsettings.Development.json
 backend/**/appsettings.*.local.json
 backend/**/wwwroot/uploads/receipts/
+backend/_buildcheck/
 
 # Node / Next.js / Frontend
 frontend/node_modules/

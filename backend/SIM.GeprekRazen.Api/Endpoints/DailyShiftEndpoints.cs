@@ -11,7 +11,7 @@ public static class DailyShiftEndpoints
     {
         var shifts = api.MapGroup("/shifts")
             .WithTags("Operations - Daily Shifts")
-            .RequireAuthorization();
+            .RequireAuthorization("Cashier");
 
         shifts.MapGet("/", async Task<IResult> (
                 Guid? branchId,

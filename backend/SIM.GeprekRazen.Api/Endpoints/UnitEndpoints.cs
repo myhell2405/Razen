@@ -11,7 +11,7 @@ public static class UnitEndpoints
     {
         var units = api.MapGroup("/units")
             .WithTags("Units")
-            .RequireAuthorization();
+            .RequireAuthorization("Manager");
 
         units.MapGet("/", async (
                 IUnitService service,
@@ -40,7 +40,7 @@ public static class UnitEndpoints
                 var unit = await service.CreateAsync(request, cancellationToken);
                 return TypedResults.Created($"/api/v1/units/{unit.Id}", unit);
             })
-            .RequireAuthorization("OwnerAdmin")
+            .RequireAuthorization("Manager")
             .AddEndpointFilter<ValidationEndpointFilter<CreateUnitRequest>>()
             .WithName("CreateUnit")
             .WithSummary("Create a measurement unit.")
@@ -55,7 +55,7 @@ public static class UnitEndpoints
                 var unit = await service.UpdateAsync(id, request, cancellationToken);
                 return unit is null ? TypedResults.NotFound() : TypedResults.Ok(unit);
             })
-            .RequireAuthorization("OwnerAdmin")
+            .RequireAuthorization("Manager")
             .AddEndpointFilter<ValidationEndpointFilter<UpdateUnitRequest>>()
             .WithName("UpdateUnit")
             .WithSummary("Update a measurement unit.")
@@ -70,7 +70,7 @@ public static class UnitEndpoints
                 var deleted = await service.DeleteAsync(id, cancellationToken);
                 return deleted ? TypedResults.NoContent() : TypedResults.NotFound();
             })
-            .RequireAuthorization("OwnerAdmin")
+            .RequireAuthorization("Manager")
             .WithName("DeleteUnit")
             .WithSummary("Delete a unit that is not assigned to a raw material.")
             .ProducesProblem(StatusCodes.Status404NotFound)

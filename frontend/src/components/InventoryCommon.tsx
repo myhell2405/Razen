@@ -1,8 +1,7 @@
 "use client";
 
-import axios from "axios";
 import { useEffect, useState, type ReactNode } from "react";
-import api from "@/lib/api";
+import api, { getApiErrorMessage } from "@/lib/api";
 
 export interface BranchOption {
   id: string;
@@ -18,22 +17,8 @@ export interface RawMaterialOption {
   minimumStock: number;
 }
 
-interface ApiProblem {
-  title?: string;
-  detail?: string;
-  errors?: Record<string, string[]>;
-}
-
 export function getInventoryError(error: unknown): string {
-  if (axios.isAxiosError<ApiProblem>(error)) {
-    const problem = error.response?.data;
-    const validationMessage = problem?.errors
-      ? Object.values(problem.errors).flat().join(" ")
-      : "";
-    return validationMessage || problem?.detail || problem?.title || "Permintaan gagal diproses.";
-  }
-  if (error instanceof Error) return error.message;
-  return "Terjadi kesalahan yang tidak diketahui.";
+  return getApiErrorMessage(error);
 }
 
 export function useInventoryOptions() {
@@ -67,6 +52,31 @@ export function useInventoryOptions() {
   }, []);
 
   return { branches, materials, loading, error };
+}
+
+export function useStockTransferBranches() {
+  const [branches, setBranches] = useState<BranchOption[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    api.get<BranchOption[]>("/branches/transfer-targets")
+      .then(({ data }) => {
+        if (active) setBranches(data.filter((branch) => branch.isActive));
+      })
+      .catch((requestError: unknown) => {
+        if (active) setError(getInventoryError(requestError));
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  return { branches, loading, error };
 }
 
 export function PageHeader({

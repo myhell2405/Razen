@@ -42,6 +42,7 @@ interface Order {
   status: "COMPLETED" | "VOIDED";
   voidReason: string | null;
   hasStockWarning: boolean;
+  hasUncostedItems: boolean;
   createdAt: string;
   userName: string;
   items: OrderItem[];
@@ -57,7 +58,7 @@ function toUtcEnd(date: string): string {
 
 export default function OrdersPage() {
   const { user } = useSession();
-  const canViewAll = user.role === "Owner" || user.role === "Admin";
+  const canViewAll = user.role === "Owner";
   const { branches } = useOperationalBranches(canViewAll);
   const [branchId, setBranchId] = useState(user.branchId ?? "");
   const [from, setFrom] = useState(getLocalDateInputValue());
@@ -194,6 +195,7 @@ export default function OrdersPage() {
               <p className="pt-2 text-stone-500">Kasir: {selected.userName} · HPP: {formatCurrency(selected.totalCogs)}</p>
             </div>
             {selected.hasStockWarning && <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Transaksi ini dicatat saat stok bahan tidak mencukupi.</p>}
+            {selected.hasUncostedItems && <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Ada produk tanpa resep. Stok bahan tidak dikurangi dan HPP transaksi belum lengkap.</p>}
             {selected.voidReason && <p className="mt-3 rounded-lg bg-stone-100 p-3 text-sm text-stone-600">Alasan pembatalan: {selected.voidReason}</p>}
             {selected.status === "COMPLETED" && (
               <div className="mt-5 border-t border-stone-100 pt-4">

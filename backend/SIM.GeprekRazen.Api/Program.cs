@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http.Features;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using SIM.GeprekRazen.Api.Configuration;
@@ -30,8 +31,10 @@ builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection("JwtSet
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddScoped<IAuthService, AuthService>();
+var frontendOrigins = builder.Configuration.GetSection("AllowedOrigins").Get<string[]>()
+    ?? ["http://localhost:3000"];
 builder.Services.AddCors(options => options.AddPolicy("Frontend", policy =>
-    policy.WithOrigins("http://localhost:3000")
+    policy.WithOrigins(frontendOrigins)
         .AllowAnyHeader()
         .AllowAnyMethod()));
 builder.Services.AddProblemDetails();
@@ -95,14 +98,65 @@ builder.Services
             RoleClaimType = "Role",
             NameClaimType = "Username"
         };
+        options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async context =>
+            {
+                var principal = context.Principal;
+                var userIdValue = principal?.FindFirst("UserId")?.Value;
+                var role = principal?.FindFirst("Role")?.Value;
+                var tokenBranchIds = principal?.FindAll("BranchId")
+                    .Select(claim => claim.Value)
+                    .Where(value => Guid.TryParse(value, out _))
+                    .OrderBy(value => value, StringComparer.Ordinal)
+                    .ToArray() ?? Array.Empty<string>();
+                if (!Guid.TryParse(userIdValue, out var userId) || string.IsNullOrEmpty(role))
+                {
+                    context.Fail("The access token is missing current user details.");
+                    return;
+                }
+
+                var dbContext = context.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
+                var user = await dbContext.Users.AsNoTracking()
+                    .Where(account => account.Id == userId)
+                    .Select(account => new { account.IsActive, account.Role })
+                    .SingleOrDefaultAsync(context.HttpContext.RequestAborted);
+                var currentBranchGuids = user is null
+                    ? Array.Empty<Guid>()
+                    : await dbContext.UserBranches.AsNoTracking()
+                        .Where(assignment => assignment.UserId == userId)
+                        .Select(assignment => assignment.BranchId)
+                        .ToArrayAsync(context.HttpContext.RequestAborted);
+                var normalizedCurrentBranchIds = currentBranchGuids
+                    .Select(branchId => branchId.ToString())
+                    .OrderBy(value => value, StringComparer.Ordinal)
+                    .ToArray();
+                if (user is null
+                    || !user.IsActive
+                    || user.Role.ToString() != role
+                    || !tokenBranchIds.SequenceEqual(normalizedCurrentBranchIds, StringComparer.Ordinal))
+                {
+                    context.Fail("The access token no longer matches the current user assignment.");
+                }
+            }
+        };
     });
 builder.Services.AddAuthorization(options =>
 {
-    options.AddPolicy("OwnerAdmin", policy =>
+    options.AddPolicy("Owner", policy => policy.RequireRole(nameof(UserRole.Owner)));
+    options.AddPolicy("Manager", policy => policy.RequireRole(nameof(UserRole.Admin)));
+    options.AddPolicy("Cashier", policy => policy.RequireRole(nameof(UserRole.Employee)));
+    options.AddPolicy("ManagerOwner", policy =>
         policy.RequireRole(nameof(UserRole.Owner), nameof(UserRole.Admin)));
 });
 
 var app = builder.Build();
+
+await using (var migrationScope = app.Services.CreateAsyncScope())
+{
+    var dbContext = migrationScope.ServiceProvider.GetRequiredService<AppDbContext>();
+    await dbContext.Database.MigrateAsync();
+}
 
 await DbInitializer.InitializeAsync(app.Services);
 

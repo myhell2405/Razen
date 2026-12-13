@@ -12,7 +12,7 @@ public static class ReportEndpoints
     {
         var reports = api.MapGroup("/reports")
             .WithTags("Reports & Analytics")
-            .RequireAuthorization();
+            .RequireAuthorization("Owner");
 
         reports.MapGet("/dashboard", async Task<IResult> (
                 Guid? branchId,
@@ -30,18 +30,17 @@ public static class ReportEndpoints
                 {
                     return InvalidDateRange();
                 }
-                var includeFinancials = context.User.IsInRole("Owner") || context.User.IsInRole("Admin");
                 var report = await service.GetDashboardAsync(
                     scopedBranchId,
                     startDate,
                     endDate,
-                    includeFinancials,
+                    true,
                     cancellationToken);
                 return TypedResults.Ok(report);
             })
             .WithName("GetAnalyticsDashboard")
-            .WithSummary("Get executive analytics or an employee's own-branch sales and shift summary.")
-            .WithDescription("Owner/Admin receive financial KPIs and analytics. Employees are limited to sales and open-shift summaries for their assigned branch.")
+            .WithSummary("Get owner analytics and financial KPIs across all branches.")
+            .WithDescription("Only Owners can view dashboard and accounting data.")
             .Produces<DashboardReportResponse>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status403Forbidden);
@@ -68,7 +67,7 @@ public static class ReportEndpoints
                     endDate,
                     cancellationToken));
             })
-            .RequireAuthorization("OwnerAdmin")
+            .RequireAuthorization("Owner")
             .WithName("GetProfitLossReport")
             .WithSummary("Get a branch or consolidated profit-and-loss statement.")
             .Produces<ProfitLossReportResponse>(StatusCodes.Status200OK)
@@ -97,7 +96,7 @@ public static class ReportEndpoints
                     endDate,
                     cancellationToken));
             })
-            .RequireAuthorization("OwnerAdmin")
+            .RequireAuthorization("Owner")
             .WithName("GetFinancialDiscrepancies")
             .WithSummary("Audit cashier cash differences and stock-opname variances.")
             .Produces<DiscrepanciesReportResponse>(StatusCodes.Status200OK)
@@ -131,7 +130,7 @@ public static class ReportEndpoints
                 var fileName = $"profit-loss-{report.StartDate:yyyyMMdd}-{report.EndDate:yyyyMMdd}.csv";
                 return TypedResults.File(content, "text/csv; charset=utf-8", fileName);
             })
-            .RequireAuthorization("OwnerAdmin")
+            .RequireAuthorization("Owner")
             .WithName("ExportProfitLossReport")
             .WithSummary("Download the profit-and-loss statement and daily sales summary as CSV.")
             .Produces(StatusCodes.Status200OK, contentType: "text/csv")

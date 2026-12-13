@@ -10,6 +10,7 @@ export interface DashboardReport {
   todayNetProfit: number | null;
   periodNetProfit: number | null;
   totalOrders: number;
+  uncostedOrderCount: number;
   activeOpenShifts: number;
   lowStockAlerts: LowStockAlert[];
   topProducts: TopSellingProduct[];
@@ -80,6 +81,7 @@ export interface ProfitLossReport {
   totalCogs: number;
   grossProfit: number;
   grossMarginPercentage: number;
+  uncostedOrderCount: number;
   operatingExpenses: number;
   expensesByCategory: ExpenseCategoryBreakdown[];
   wasteAndStaffMealCost: number;

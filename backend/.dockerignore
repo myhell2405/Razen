@@ -1,0 +1,5 @@
+**/bin/
+**/obj/
+_buildcheck/
+**/wwwroot/uploads/receipts/
+.git/

@@ -39,11 +39,10 @@ public sealed class CreateUserRequestValidator : AbstractValidator<CreateUserReq
         RuleFor(request => request.Username).NotEmpty().MaximumLength(80);
         RuleFor(request => request.Password).NotEmpty().MinimumLength(8).MaximumLength(72);
         RuleFor(request => request.Role).IsInEnum();
-        RuleFor(request => request.BranchId)
-            .Must((request, branchId) => request.Role == UserRole.Employee
-                ? branchId.HasValue
-                : !branchId.HasValue)
-            .WithMessage("Employees must be assigned to a branch; Owner and Admin accounts must not have a branch.");
+        RuleFor(request => request.BranchIds).NotNull();
+        RuleFor(request => request.BranchIds)
+            .Must((request, branchIds) => UserBranchRules.HasValidBranchCount(request.Role, branchIds))
+            .WithMessage("Owner tidak boleh memilih cabang, Manajer wajib memilih 1 atau 2 cabang, dan Kasir wajib memilih tepat 1 cabang.");
     }
 }
 
@@ -58,11 +57,25 @@ public sealed class UpdateUserRequestValidator : AbstractValidator<UpdateUserReq
             .WithMessage("A replacement password must contain at least 8 characters.")
             .MaximumLength(72);
         RuleFor(request => request.Role).IsInEnum();
-        RuleFor(request => request.BranchId)
-            .Must((request, branchId) => request.Role == UserRole.Employee
-                ? branchId.HasValue
-                : !branchId.HasValue)
-            .WithMessage("Employees must be assigned to a branch; Owner and Admin accounts must not have a branch.");
+        RuleFor(request => request.BranchIds).NotNull();
+        RuleFor(request => request.BranchIds)
+            .Must((request, branchIds) => UserBranchRules.HasValidBranchCount(request.Role, branchIds))
+            .WithMessage("Owner tidak boleh memilih cabang, Manajer wajib memilih 1 atau 2 cabang, dan Kasir wajib memilih tepat 1 cabang.");
+    }
+}
+
+internal static class UserBranchRules
+{
+    public static bool HasValidBranchCount(UserRole role, IReadOnlyList<Guid>? branchIds)
+    {
+        if (branchIds is null || branchIds.Distinct().Count() != branchIds.Count) return false;
+        return role switch
+        {
+            UserRole.Owner => branchIds.Count == 0,
+            UserRole.Admin => branchIds.Count is >= 1 and <= 2,
+            UserRole.Employee => branchIds.Count == 1,
+            _ => false
+        };
     }
 }
 

@@ -11,7 +11,7 @@ public static class RawMaterialEndpoints
     {
         var materials = api.MapGroup("/raw-materials")
             .WithTags("Raw Materials")
-            .RequireAuthorization();
+            .RequireAuthorization("ManagerOwner");
 
         materials.MapGet("/", async (
                 IRawMaterialService service,
@@ -40,7 +40,7 @@ public static class RawMaterialEndpoints
                 var material = await service.CreateAsync(request, cancellationToken);
                 return TypedResults.Created($"/api/v1/raw-materials/{material.Id}", material);
             })
-            .RequireAuthorization("OwnerAdmin")
+            .RequireAuthorization("Manager")
             .AddEndpointFilter<ValidationEndpointFilter<CreateRawMaterialRequest>>()
             .WithName("CreateRawMaterial")
             .WithSummary("Create a raw material.")
@@ -56,7 +56,7 @@ public static class RawMaterialEndpoints
                 var material = await service.UpdateAsync(id, request, cancellationToken);
                 return material is null ? TypedResults.NotFound() : TypedResults.Ok(material);
             })
-            .RequireAuthorization("OwnerAdmin")
+            .RequireAuthorization("Manager")
             .AddEndpointFilter<ValidationEndpointFilter<UpdateRawMaterialRequest>>()
             .WithName("UpdateRawMaterial")
             .WithSummary("Update a raw material and its minimum-stock threshold.")
@@ -71,7 +71,7 @@ public static class RawMaterialEndpoints
                 var deleted = await service.DeleteAsync(id, cancellationToken);
                 return deleted ? TypedResults.NoContent() : TypedResults.NotFound();
             })
-            .RequireAuthorization("OwnerAdmin")
+            .RequireAuthorization("Manager")
             .WithName("DeleteRawMaterial")
             .WithSummary("Delete a raw material that is not used in a recipe.")
             .ProducesProblem(StatusCodes.Status404NotFound)

@@ -12,11 +12,12 @@ public sealed class ProductService(AppDbContext dbContext) : IProductService
         Guid? categoryId,
         CancellationToken cancellationToken)
     {
-        var query = dbContext.Products.AsNoTracking().Include(product => product.Category);
+        IQueryable<Product> query = dbContext.Products.AsNoTracking()
+            .Include(product => product.Category)
+            .Include(product => product.Recipes);
         if (categoryId.HasValue)
         {
-            query = query.Where(product => product.CategoryId == categoryId.Value)
-                .Include(product => product.Category);
+            query = query.Where(product => product.CategoryId == categoryId.Value);
         }
 
         var products = await query.OrderBy(product => product.Name).ToListAsync(cancellationToken);
@@ -27,6 +28,7 @@ public sealed class ProductService(AppDbContext dbContext) : IProductService
     {
         var product = await dbContext.Products.AsNoTracking()
             .Include(product => product.Category)
+            .Include(product => product.Recipes)
             .FirstOrDefaultAsync(product => product.Id == id, cancellationToken);
         return product is null ? null : ToResponse(product);
     }
@@ -53,7 +55,9 @@ public sealed class ProductService(AppDbContext dbContext) : IProductService
         UpdateProductRequest request,
         CancellationToken cancellationToken)
     {
-        var product = await dbContext.Products.Include(product => product.Category)
+        var product = await dbContext.Products
+            .Include(product => product.Category)
+            .Include(product => product.Recipes)
             .FirstOrDefaultAsync(product => product.Id == id, cancellationToken);
         if (product is null)
         {
@@ -98,5 +102,6 @@ public sealed class ProductService(AppDbContext dbContext) : IProductService
             product.Name,
             product.Price,
             product.IsActive,
+            product.Recipes.Count > 0,
             UtcDateTime.ToOffset(product.CreatedAt));
 }

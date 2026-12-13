@@ -12,8 +12,10 @@ import {
   inputClass,
   primaryButtonClass,
   useInventoryOptions,
+  useStockTransferBranches,
 } from "@/components/InventoryCommon";
 import api from "@/lib/api";
+import { useBranchSelection } from "@/components/OperationsCommon";
 
 interface StockBalance {
   rawMaterialId: string;
@@ -39,10 +41,9 @@ interface StockTransfer {
 
 export default function StockTransfersPage() {
   const { user } = useSession();
-  const { branches, materials, loading: optionsLoading, error: optionsError } = useInventoryOptions();
-  const canViewAll = user.role === "Owner" || user.role === "Admin";
-  const [filterBranchId, setFilterBranchId] = useState("");
-  const [fromBranchId, setFromBranchId] = useState(user.branchId ?? "");
+  const { materials, loading: optionsLoading, error: optionsError } = useInventoryOptions();
+  const { branches, loading: branchesLoading, error: branchesError } = useStockTransferBranches();
+  const [fromBranchId, setFromBranchId] = useBranchSelection(user);
   const [toBranchId, setToBranchId] = useState("");
   const [rawMaterialId, setRawMaterialId] = useState("");
   const [quantity, setQuantity] = useState("");
@@ -57,8 +58,7 @@ export default function StockTransfersPage() {
 
   useEffect(() => {
     let active = true;
-    const params = filterBranchId ? { branchId: filterBranchId } : undefined;
-    api.get<StockTransfer[]>("/stock-transfers", { params })
+    api.get<StockTransfer[]>("/stock-transfers", { params: fromBranchId ? { branchId: fromBranchId } : undefined })
       .then(({ data }) => {
         if (active) {
           setTransfers(data);
@@ -74,7 +74,7 @@ export default function StockTransfersPage() {
     return () => {
       active = false;
     };
-  }, [filterBranchId]);
+  }, [fromBranchId]);
 
   useEffect(() => {
     let active = true;
@@ -121,7 +121,6 @@ export default function StockTransfersPage() {
           ? { ...stock, currentStock: stock.currentStock - Number(quantity) }
           : stock,
       ));
-      setFilterBranchId("");
       setQuantity("");
       setNotes("");
       setNotice("Transfer dibuat dengan status menunggu penerimaan; stok cabang asal telah dikurangi.");
@@ -137,7 +136,9 @@ export default function StockTransfersPage() {
     setNotice("");
     setReceivingId(transfer.id);
     try {
-      const { data } = await api.put<StockTransfer>(`/stock-transfers/${transfer.id}/receive`);
+      const { data } = await api.put<StockTransfer>(`/stock-transfers/${transfer.id}/receive`, undefined, {
+        params: { branchId: transfer.toBranchId },
+      });
       setTransfers((current) => current.map((item) => item.id === transfer.id ? data : item));
       setNotice(`Penerimaan ${transfer.rawMaterialName} di ${transfer.toBranchName} telah dikonfirmasi.`);
     } catch (requestError: unknown) {
@@ -152,22 +153,10 @@ export default function StockTransfersPage() {
       <PageHeader
         title="Transfer Stok Antarcabang"
         description="Pengiriman mengurangi saldo cabang asal dan menunggu konfirmasi cabang tujuan sebelum stok tujuan bertambah."
-      >
-        {canViewAll && (
-          <div className="w-full sm:w-64">
-            <BranchSelect
-              label="Filter cabang"
-              branches={branches}
-              value={filterBranchId}
-              onChange={setFilterBranchId}
-              allowAll
-            />
-          </div>
-        )}
-      </PageHeader>
-      {(optionsError || error) && <Notice error>{optionsError || error}</Notice>}
+      />
+      {(optionsError || branchesError || error) && <Notice error>{optionsError || branchesError || error}</Notice>}
       {notice && <Notice>{notice}</Notice>}
-      {!canViewAll && !user.branchId && <Notice error>Akun Employee belum ditetapkan ke cabang.</Notice>}
+      {!user.branchId && <Notice error>Akun Manajer belum ditetapkan ke cabang.</Notice>}
 
       <form onSubmit={(event) => void submitTransfer(event)} className="mt-6 rounded-xl border border-stone-200 bg-white p-5 sm:p-6">
         <h2 className="font-semibold">Buat transfer baru</h2>
@@ -181,7 +170,7 @@ export default function StockTransfersPage() {
               if (!value) setBalances([]);
               if (value === toBranchId) setToBranchId("");
             }}
-            disabled={!canViewAll}
+            disabled
           />
           <BranchSelect
             label="Cabang tujuan"
@@ -213,7 +202,7 @@ export default function StockTransfersPage() {
               Stok asal: <strong className="text-stone-800">{formatQuantity(sourceStock)} {selectedMaterial.unitName}</strong>
             </p>
           )}
-          <button type="submit" disabled={saving || optionsLoading || !fromBranchId} className={primaryButtonClass}>
+          <button type="submit" disabled={saving || optionsLoading || branchesLoading || !fromBranchId || !toBranchId} className={primaryButtonClass}>
             {saving ? "Mengirim..." : "Kirim transfer"}
           </button>
         </div>
@@ -243,7 +232,7 @@ export default function StockTransfersPage() {
                     <tr><td colSpan={7} className="px-4 py-10 text-center text-stone-500">Belum ada transfer untuk filter ini.</td></tr>
                   ) : transfers.map((transfer) => {
                     const canReceive = transfer.status === "PENDING"
-                      && (canViewAll || transfer.toBranchId === user.branchId);
+                      && (user.branchIds?.includes(transfer.toBranchId) ?? transfer.toBranchId === user.branchId);
                     return (
                       <tr key={transfer.id}>
                         <td className="whitespace-nowrap px-4 py-3">{formatDate(transfer.transferDate)}</td>

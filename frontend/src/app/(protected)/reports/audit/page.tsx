@@ -22,8 +22,8 @@ import api from "@/lib/api";
 export default function ReportAuditPage() {
   const { user } = useSession();
   const router = useRouter();
-  const canViewFinancials = user.role === "Owner" || user.role === "Admin";
-  const { branches } = useOperationalBranches(canViewFinancials);
+  const canViewFinancials = user.role === "Owner";
+  const { branches } = useOperationalBranches(user.role === "Owner");
   const [branchId, setBranchId] = useState(user.branchId ?? "");
   const [startDate, setStartDate] = useState(getMonthStartInputValue());
   const [endDate, setEndDate] = useState(getLocalDateInputValue());
@@ -58,7 +58,7 @@ export default function ReportAuditPage() {
   }, [branchId, canViewFinancials, endDate, router, startDate]);
 
   if (!canViewFinancials) {
-    return <Notice error>Audit selisih hanya tersedia untuk Owner dan Admin.</Notice>;
+    return <Notice error>Audit selisih hanya tersedia untuk Owner.</Notice>;
   }
 
   return (
@@ -70,7 +70,7 @@ export default function ReportAuditPage() {
       </header>
       {error && <Notice error>{error}</Notice>}
       <div className="mt-6 grid gap-3 rounded-xl border border-stone-200 bg-white p-4 sm:grid-cols-3 sm:items-end">
-        <BranchSelect branches={branches} value={branchId} onChange={setBranchId} allowAll />
+        {user.role === "Owner" && <BranchSelect branches={branches} value={branchId} onChange={setBranchId} allowAll />}
         <label className="text-sm font-medium text-stone-700">Dari tanggal
           <input type="date" value={startDate} max={endDate} onChange={(event) => setStartDate(event.target.value)} className={operationInputClass} />
         </label>

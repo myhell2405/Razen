@@ -58,7 +58,7 @@ function emptyForm(branchId: string): ExpenseForm {
 
 export default function ExpensesPage() {
   const { user } = useSession();
-  const canViewAll = user.role === "Owner" || user.role === "Admin";
+  const canViewAll = user.role === "Owner";
   const { branches } = useOperationalBranches(canViewAll);
   const [branchId, setBranchId] = useState(user.branchId ?? "");
   const [categoryFilter, setCategoryFilter] = useState("");

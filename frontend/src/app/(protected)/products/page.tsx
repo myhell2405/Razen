@@ -21,6 +21,7 @@ const columns: TableColumn[] = [
       : "—",
   },
   { key: "isActive", label: "Status", format: (value) => value ? "Aktif" : "Nonaktif" },
+  { key: "hasRecipe", label: "Resep", format: (value) => value ? "Siap dijual" : "Belum disetel" },
 ];
 
 export default function ProductsPage() {

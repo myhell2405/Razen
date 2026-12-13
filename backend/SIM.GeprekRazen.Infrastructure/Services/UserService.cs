@@ -15,6 +15,7 @@ public sealed class UserService(AppDbContext dbContext) : IUserService
     {
         var users = await dbContext.Users.AsNoTracking()
             .Include(user => user.Branch)
+            .Include(user => user.BranchAssignments).ThenInclude(assignment => assignment.Branch)
             .OrderBy(user => user.FullName)
             .ToListAsync(cancellationToken);
         return users.Select(ToResponse).ToList();
@@ -24,6 +25,7 @@ public sealed class UserService(AppDbContext dbContext) : IUserService
     {
         var user = await dbContext.Users.AsNoTracking()
             .Include(user => user.Branch)
+            .Include(user => user.BranchAssignments).ThenInclude(assignment => assignment.Branch)
             .FirstOrDefaultAsync(user => user.Id == id, cancellationToken);
         return user is null ? null : ToResponse(user);
     }
@@ -32,7 +34,8 @@ public sealed class UserService(AppDbContext dbContext) : IUserService
     {
         var username = NormalizeUsername(request.Username);
         await EnsureUsernameAvailableAsync(username, null, cancellationToken);
-        var branch = await GetAssignedBranchAsync(request.Role, request.BranchId, cancellationToken);
+        var branches = await GetAssignedBranchesAsync(request.Role, request.BranchIds, cancellationToken);
+        var defaultBranch = branches.FirstOrDefault();
 
         var user = new User
         {
@@ -40,8 +43,13 @@ public sealed class UserService(AppDbContext dbContext) : IUserService
             Username = username,
             PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password),
             Role = request.Role,
-            BranchId = branch?.Id,
-            Branch = branch
+            BranchId = defaultBranch?.Id,
+            Branch = defaultBranch,
+            BranchAssignments = branches.Select(branch => new UserBranch
+            {
+                BranchId = branch.Id,
+                Branch = branch
+            }).ToList()
         };
         dbContext.Users.Add(user);
         await SaveChangesAsync(cancellationToken);
@@ -54,6 +62,7 @@ public sealed class UserService(AppDbContext dbContext) : IUserService
         CancellationToken cancellationToken)
     {
         var user = await dbContext.Users.Include(user => user.Branch)
+            .Include(user => user.BranchAssignments).ThenInclude(assignment => assignment.Branch)
             .FirstOrDefaultAsync(user => user.Id == id, cancellationToken);
         if (user is null)
         {
@@ -62,13 +71,19 @@ public sealed class UserService(AppDbContext dbContext) : IUserService
 
         var username = NormalizeUsername(request.Username);
         await EnsureUsernameAvailableAsync(username, id, cancellationToken);
-        var branch = await GetAssignedBranchAsync(request.Role, request.BranchId, cancellationToken);
+        var branches = await GetAssignedBranchesAsync(request.Role, request.BranchIds, cancellationToken);
+        var defaultBranch = branches.FirstOrDefault();
 
         user.FullName = request.FullName.Trim();
         user.Username = username;
         user.Role = request.Role;
-        user.BranchId = branch?.Id;
-        user.Branch = branch;
+        user.BranchId = defaultBranch?.Id;
+        user.Branch = defaultBranch;
+        user.BranchAssignments.Clear();
+        foreach (var branch in branches)
+        {
+            user.BranchAssignments.Add(new UserBranch { UserId = user.Id, BranchId = branch.Id, Branch = branch });
+        }
         user.IsActive = request.IsActive;
         if (!string.IsNullOrWhiteSpace(request.Password))
         {
@@ -103,29 +118,36 @@ public sealed class UserService(AppDbContext dbContext) : IUserService
         return true;
     }
 
-    private async Task<Branch?> GetAssignedBranchAsync(
+    private async Task<IReadOnlyList<Branch>> GetAssignedBranchesAsync(
         UserRole role,
-        Guid? branchId,
+        IReadOnlyList<Guid> branchIds,
         CancellationToken cancellationToken)
     {
-        if (role != UserRole.Employee)
+        if (role == UserRole.Owner)
         {
-            if (branchId.HasValue)
+            if (branchIds.Count != 0)
             {
-                throw new ArgumentException("Owner and Admin accounts cannot be assigned to a branch.");
+                throw new ArgumentException("Owner accounts cannot be assigned to branches.");
             }
-
-            return null;
+            return Array.Empty<Branch>();
         }
 
-        if (!branchId.HasValue)
+        var expectedCountIsValid = role == UserRole.Admin
+            ? branchIds.Count is >= 1 and <= 2
+            : role == UserRole.Employee && branchIds.Count == 1;
+        if (!expectedCountIsValid || branchIds.Distinct().Count() != branchIds.Count)
         {
-            throw new ArgumentException("Employee accounts must be assigned to a branch.");
+            throw new ArgumentException("Managers need one or two branches; cashiers need exactly one branch.");
         }
 
-        var branch = await dbContext.Branches
-            .FirstOrDefaultAsync(branch => branch.Id == branchId.Value && branch.IsActive, cancellationToken);
-        return branch ?? throw new KeyNotFoundException("The selected active branch was not found.");
+        var branches = await dbContext.Branches
+            .Where(branch => branchIds.Contains(branch.Id) && branch.IsActive)
+            .ToListAsync(cancellationToken);
+        if (branches.Count != branchIds.Count)
+        {
+            throw new KeyNotFoundException("One or more selected active branches were not found.");
+        }
+        return branches.OrderBy(branch => branch.Name).ToList();
     }
 
     private async Task EnsureUsernameAvailableAsync(
@@ -163,6 +185,10 @@ public sealed class UserService(AppDbContext dbContext) : IUserService
             user.Id,
             user.BranchId,
             user.Branch?.Name,
+            user.BranchAssignments.Select(assignment => assignment.Branch)
+                .OrderBy(branch => branch.Name).Select(branch => branch.Id).ToArray(),
+            user.BranchAssignments.Select(assignment => assignment.Branch)
+                .OrderBy(branch => branch.Name).Select(branch => branch.Name).ToArray(),
             user.FullName,
             user.Username,
             user.Role,

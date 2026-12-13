@@ -10,20 +10,20 @@ import type { DashboardReport, ProfitLossReport } from "@/lib/reports";
 
 const reportTabs = [
   { href: "/reports", label: "Ringkasan" },
-  { href: "/orders", label: "Penjualan" },
   { href: "/expenses", label: "Biaya" },
   { href: "/reports/profit-loss", label: "Laba Rugi" },
+  { href: "/reports/audit", label: "Audit" },
 ];
 
 export default function ReportsPage() {
   const { user } = useSession();
-  const canViewFinancials = user.role === "Owner" || user.role === "Admin";
-  const { branches, error: branchesError } = useOperationalBranches(canViewFinancials);
+  const canViewFinancials = user.role === "Owner";
+  const { branches, error: branchesError } = useOperationalBranches(user.role === "Owner");
   const [branchId, setBranchId] = useState(user.branchId ?? "");
   const [date, setDate] = useState(getLocalDateInputValue());
   const [dashboard, setDashboard] = useState<DashboardReport | null>(null);
   const [financials, setFinancials] = useState<ProfitLossReport | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loadedRequestKey, setLoadedRequestKey] = useState("");
   const [error, setError] = useState("");
 
   const rangeStart = useMemo(() => {
@@ -31,10 +31,11 @@ export default function ReportsPage() {
     start.setDate(start.getDate() - 6);
     return getLocalDateInputValue(start);
   }, [date]);
+  const requestKey = `${branchId}|${rangeStart}|${date}`;
+  const loading = loadedRequestKey !== requestKey;
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
     const params: Record<string, string> = { startDate: rangeStart, endDate: date };
     if (branchId) params.branchId = branchId;
     const dashboardRequest = api.get<DashboardReport>("/reports/dashboard", { params });
@@ -48,15 +49,16 @@ export default function ReportsPage() {
         setDashboard(dashboardResponse.data);
         setFinancials(financialResponse?.data ?? null);
         setError("");
+        setLoadedRequestKey(requestKey);
       })
       .catch((requestError: unknown) => {
-        if (active) setError(getInventoryError(requestError));
-      })
-      .finally(() => {
-        if (active) setLoading(false);
+        if (active) {
+          setError(getInventoryError(requestError));
+          setLoadedRequestKey(requestKey);
+        }
       });
     return () => { active = false; };
-  }, [branchId, canViewFinancials, date, rangeStart]);
+  }, [branchId, canViewFinancials, date, rangeStart, requestKey]);
 
   const days = useMemo(() => {
     const totals = new Map<string, number>();
@@ -91,9 +93,8 @@ export default function ReportsPage() {
         <label className="sr-only" htmlFor="report-date">Tanggal laporan</label>
         <input id="report-date" type="date" value={date} onChange={(event) => setDate(event.target.value)} className={`${operationInputClass} mt-0 w-auto min-w-0 px-2 py-2 text-xs`} />
       </div>
-      {canViewFinancials && <BranchSelect branches={branches} value={branchId} onChange={setBranchId} allowAll />}
+      {user.role === "Owner" && <BranchSelect branches={branches} value={branchId} onChange={setBranchId} allowAll />}
       {(branchesError || error) && <Notice error>{branchesError || error}</Notice>}
-      {!canViewFinancials && !user.branchId && <Notice error>Akun Employee belum ditetapkan ke cabang.</Notice>}
 
       <div className="grid grid-cols-3 gap-2">
         <ReportMetric label="Omzet" value={loading && !dashboard ? "…" : formatCurrency(selectedDayRevenue)} tone="blue" />

@@ -7,6 +7,7 @@ using SIM.GeprekRazen.Application.Exceptions;
 using SIM.GeprekRazen.Application.Services;
 using SIM.GeprekRazen.Domain.Entities;
 using SIM.GeprekRazen.Domain.Enums;
+using SIM.GeprekRazen.Domain.Rules;
 using SIM.GeprekRazen.Infrastructure.Persistence;
 
 namespace SIM.GeprekRazen.Infrastructure.Services;
@@ -327,14 +328,14 @@ public sealed class OrderService(AppDbContext dbContext) : IOrderService
         }
         foreach (var product in products.Values)
         {
+            if (!ProductBranchAvailability.IsAvailableAtBranch(product.Name, branch.Name))
+            {
+                throw new ResourceConflictException(
+                    $"The product '{product.Name}' is not available at branch '{branch.Name}'.");
+            }
             if (!product.IsActive)
             {
                 throw new ResourceConflictException($"The product '{product.Name}' is inactive.");
-            }
-            if (product.Recipes.Count == 0)
-            {
-                throw new ResourceConflictException(
-                    $"The product '{product.Name}' cannot be sold until its recipe is configured.");
             }
         }
 
@@ -385,6 +386,7 @@ public sealed class OrderService(AppDbContext dbContext) : IOrderService
         foreach (var requestedItem in request.Items)
         {
             var product = products[requestedItem.ProductId];
+            if (product.Recipes.Count == 0) order.HasUncostedItems = true;
             var unitCogs = decimal.Round(
                 product.Recipes.Sum(recipe =>
                     recipe.QuantityRequired * stocks[recipe.RawMaterialId].AverageCost),
@@ -625,6 +627,7 @@ public sealed class OrderService(AppDbContext dbContext) : IOrderService
             order.Status,
             order.VoidReason,
             order.HasStockWarning,
+            order.HasUncostedItems,
             UtcDateTime.ToOffset(order.CreatedAt),
             order.Items.Select(item => new OrderItemResponse(
                     item.Id,

@@ -13,6 +13,7 @@ import {
   useInventoryOptions,
 } from "@/components/InventoryCommon";
 import api from "@/lib/api";
+import { useBranchSelection } from "@/components/OperationsCommon";
 
 interface BranchStock {
   id: string | null;
@@ -63,8 +64,8 @@ interface ProductionConsumption {
 export default function StocksPage() {
   const { user } = useSession();
   const { branches, loading: optionsLoading, error: optionsError } = useInventoryOptions();
-  const canViewAll = user.role === "Owner" || user.role === "Admin";
-  const [branchId, setBranchId] = useState(user.branchId ?? "");
+  const canViewAll = user.role === "Owner";
+  const [branchId, setBranchId] = useBranchSelection(user);
   const [tab, setTab] = useState<StockTab>("balances");
   const [stocks, setStocks] = useState<BranchStock[]>([]);
   const [movements, setMovements] = useState<StockMovement[]>([]);
@@ -197,7 +198,7 @@ export default function StocksPage() {
       {(optionsError || error) && <Notice error>{optionsError || error}</Notice>}
       {notice && <Notice>{notice}</Notice>}
       {!canViewAll && !user.branchId && (
-        <Notice error>Akun Employee belum ditetapkan ke cabang.</Notice>
+        <Notice error>Akun Manajer belum ditetapkan ke cabang.</Notice>
       )}
 
       <div className="mt-6 hidden gap-3 sm:grid sm:grid-cols-2">
@@ -276,7 +277,7 @@ export default function StocksPage() {
               </button>
             </div>
             <p className="text-xs leading-5 text-stone-500 sm:col-span-2 lg:col-span-4">
-              Semua bahan pada resep akan dipotong atomik. Resep dikelola Owner/Admin; stok yang tidak mencukupi akan membatalkan seluruh transaksi.
+              Semua bahan pada resep akan dipotong atomik. Resep dikelola Owner; stok yang tidak mencukupi akan membatalkan seluruh transaksi.
             </p>
           </form>
         ) : loading || optionsLoading ? (

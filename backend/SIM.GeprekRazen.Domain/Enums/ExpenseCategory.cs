@@ -4,6 +4,7 @@ public enum ExpenseCategory
 {
     GAS,
     LISTRIK,
+    WIFI,
     AIR,
     KEMASAN,
     TRANSPORT,

@@ -21,8 +21,8 @@ import api from "@/lib/api";
 export default function ProfitLossPage() {
   const { user } = useSession();
   const router = useRouter();
-  const canViewFinancials = user.role === "Owner" || user.role === "Admin";
-  const { branches } = useOperationalBranches(canViewFinancials);
+  const canViewFinancials = user.role === "Owner";
+  const { branches } = useOperationalBranches(user.role === "Owner");
   const [branchId, setBranchId] = useState(user.branchId ?? "");
   const [startDate, setStartDate] = useState(getMonthStartInputValue());
   const [endDate, setEndDate] = useState(getLocalDateInputValue());
@@ -93,7 +93,7 @@ export default function ProfitLossPage() {
   }
 
   if (!canViewFinancials) {
-    return <Notice error>Laporan laba rugi hanya tersedia untuk Owner dan Admin.</Notice>;
+    return <Notice error>Laporan laba rugi hanya tersedia untuk Owner.</Notice>;
   }
 
   return (
@@ -111,7 +111,7 @@ export default function ProfitLossPage() {
 
       {error && <Notice error>{error}</Notice>}
       <div className="mt-3 grid gap-3 rounded-xl border border-stone-200 bg-white p-3 sm:grid-cols-2 sm:items-end sm:p-4 lg:mt-6">
-        <BranchSelect branches={branches} value={branchId} onChange={setBranchId} allowAll />
+        {user.role === "Owner" && <BranchSelect branches={branches} value={branchId} onChange={setBranchId} allowAll />}
         <label className="text-xs font-semibold text-stone-700 sm:text-sm">Periode laporan
           <input type="month" value={startDate.slice(0, 7)} onChange={(event) => selectMonth(event.target.value)} className={operationInputClass} />
         </label>
@@ -119,6 +119,7 @@ export default function ProfitLossPage() {
 
       {loading && !report ? <div className="mt-6 h-64 animate-pulse rounded-xl bg-white" /> : report ? (
         <>
+          {report.uncostedOrderCount > 0 && <Notice error>{report.uncostedOrderCount} transaksi memakai produk tanpa resep. HPP dan laba pada periode ini belum lengkap; lengkapi resep produk untuk pencatatan stok dan HPP berikutnya.</Notice>}
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm text-stone-500">
             <span>Periode: {formatReportDate(report.startDate)} – {formatReportDate(report.endDate)}</span>
             <span>{report.branchId ? "Cabang terpilih" : "Konsolidasi semua cabang"}</span>

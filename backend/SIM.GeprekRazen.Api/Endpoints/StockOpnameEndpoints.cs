@@ -11,7 +11,7 @@ public static class StockOpnameEndpoints
     {
         var opnames = api.MapGroup("/stock-opnames")
             .WithTags("Inventory - Stock Opname")
-            .RequireAuthorization();
+            .RequireAuthorization("Manager");
 
         opnames.MapGet("/", async Task<IResult> (
                 Guid? branchId,
@@ -28,7 +28,7 @@ public static class StockOpnameEndpoints
             })
             .WithName("GetStockOpnames")
             .WithSummary("List stock opname sessions.")
-            .WithDescription("Owner/Admin may filter by branchId or omit it to view all branches. Employees are limited to their assigned branch.")
+            .WithDescription("Owners may filter by branchId or omit it to view all branches. Admins and employees are restricted to their assigned branch.")
             .Produces<IReadOnlyList<StockOpnameResponse>>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status403Forbidden);
 

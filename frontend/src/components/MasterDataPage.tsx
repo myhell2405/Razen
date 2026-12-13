@@ -1,11 +1,10 @@
 "use client";
 
-import axios from "axios";
 import { FormEvent, ReactNode, useCallback, useEffect, useMemo, useState } from "react";
-import api from "@/lib/api";
+import api, { getApiErrorMessage } from "@/lib/api";
 import { useSession } from "@/app/(protected)/layout";
 
-type FormValue = string | number | boolean | null;
+type FormValue = string | number | boolean | string[] | null;
 type DataRow = Record<string, unknown> & { id: string };
 
 export interface FieldOption {
@@ -16,7 +15,7 @@ export interface FieldOption {
 export interface FormField {
   name: string;
   label: string;
-  type?: "text" | "number" | "password" | "select" | "checkbox";
+  type?: "text" | "number" | "password" | "select" | "checkbox" | "checkboxes";
   required?: boolean;
   requiredOnCreate?: boolean;
   defaultValue?: FormValue;
@@ -25,6 +24,10 @@ export interface FormField {
   optionValueKey?: string;
   optionLabelKey?: string;
   placeholder?: string;
+  description?: string;
+  minLength?: number;
+  hiddenWhen?: { fieldName: string; equals: string };
+  selectionRules?: { roleField: string; byRole: Record<string, { min: number; max: number; instruction: string }> };
 }
 
 export interface TableColumn {
@@ -45,21 +48,8 @@ interface MasterDataPageProps {
   rowAction?: (row: DataRow) => ReactNode;
 }
 
-interface ApiProblem {
-  title?: string;
-  detail?: string;
-  errors?: Record<string, string[]>;
-}
-
 function getErrorMessage(error: unknown): string {
-  if (axios.isAxiosError<ApiProblem>(error)) {
-    const problem = error.response?.data;
-    const validationMessage = problem?.errors
-      ? Object.values(problem.errors).flat().join(" ")
-      : "";
-    return validationMessage || problem?.detail || problem?.title || "Permintaan gagal diproses.";
-  }
-  return "Terjadi kesalahan yang tidak diketahui.";
+  return getApiErrorMessage(error);
 }
 
 function getInitialForm(fields: FormField[], row?: DataRow): Record<string, FormValue> {
@@ -70,6 +60,7 @@ function getInitialForm(fields: FormField[], row?: DataRow): Record<string, Form
       if (value !== undefined) return [field.name, value as FormValue];
       if (field.defaultValue !== undefined) return [field.name, field.defaultValue];
       if (field.type === "checkbox") return [field.name, false];
+      if (field.type === "checkboxes") return [field.name, Array.isArray(value) ? value as string[] : []];
       return [field.name, ""];
     }),
   );
@@ -215,6 +206,18 @@ export default function MasterDataPage({
           return [field.name, value];
         }),
       );
+      for (const field of fields) {
+        if (field.hiddenWhen && form[field.hiddenWhen.fieldName] === field.hiddenWhen.equals) continue;
+        if (field.type !== "checkboxes" || !field.selectionRules) continue;
+        const role = String(form[field.selectionRules.roleField] ?? "");
+        const rule = field.selectionRules.byRole[role];
+        const selected = form[field.name];
+        const count = Array.isArray(selected) ? selected.length : 0;
+        if (rule && (count < rule.min || count > rule.max)) {
+          setErrorMessage(rule.instruction);
+          return;
+        }
+      }
       if (editing) {
         await api.put(`${endpoint}/${editing.id}`, payload);
         setNotice("Data berhasil diperbarui.");
@@ -377,6 +380,7 @@ export default function MasterDataPage({
             </div>
             <form onSubmit={submitForm} className="mt-5 space-y-4">
               {fields.map((field) => {
+                if (field.hiddenWhen && form[field.hiddenWhen.fieldName] === field.hiddenWhen.equals) return null;
                 const value = form[field.name];
                 const required = field.required ?? (field.requiredOnCreate ? !editing : true);
                 if (field.type === "checkbox") {
@@ -394,11 +398,15 @@ export default function MasterDataPage({
                 }
 
                 if (field.type === "select") {
-                  const options = field.options ?? optionsByEndpoint[field.optionsEndpoint ?? ""] ?? [];
+                  const availableOptions = field.options ?? optionsByEndpoint[field.optionsEndpoint ?? ""] ?? [];
+                  const options = field.name === "role" && user.role !== "Owner"
+                    ? availableOptions.filter((option) => option.value === "Employee")
+                    : availableOptions;
                   return (
                     <label key={field.name} className="block text-sm font-medium text-stone-700">
                       {field.label}
                       <select
+                        disabled={field.name === "role" && user.role !== "Owner"}
                         required={required}
                         value={String(value ?? "")}
                         onChange={(event) => updateField(field.name, event.target.value || null)}
@@ -413,12 +421,47 @@ export default function MasterDataPage({
                   );
                 }
 
+                if (field.type === "checkboxes") {
+                  const availableOptions = field.options ?? optionsByEndpoint[field.optionsEndpoint ?? ""] ?? [];
+                  const role = String(form[field.selectionRules?.roleField ?? ""] ?? "");
+                  const rule = field.selectionRules?.byRole[role];
+                  const selectedValues = Array.isArray(value) ? value : [];
+                  return (
+                    <fieldset key={field.name} className="rounded-xl border border-stone-200 p-4">
+                      <legend className="px-1 text-sm font-semibold text-stone-800">{field.label}</legend>
+                      {field.description && <p className="mb-3 text-xs leading-5 text-stone-500">{field.description}</p>}
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        {availableOptions.map((option) => {
+                          const checked = selectedValues.includes(option.value);
+                          const atLimit = Boolean(rule && selectedValues.length >= rule.max && !checked);
+                          return (
+                            <label key={option.value} className={`flex items-center gap-2 rounded-lg border px-3 py-2.5 text-sm ${checked ? "border-orange-300 bg-orange-50" : "border-stone-200"}`}>
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                disabled={atLimit}
+                                onChange={(event) => updateField(field.name, event.target.checked
+                                  ? [...selectedValues, option.value]
+                                  : selectedValues.filter((id) => id !== option.value))}
+                                className="size-4 accent-orange-700"
+                              />
+                              {option.label}
+                            </label>
+                          );
+                        })}
+                      </div>
+                      {rule && <p className="mt-3 text-xs font-medium text-stone-600">Aturan: {rule.instruction}</p>}
+                    </fieldset>
+                  );
+                }
+
                 return (
                   <label key={field.name} className="block text-sm font-medium text-stone-700">
                     {field.label}
                     <input
                       type={field.type ?? "text"}
                       required={required}
+                      minLength={field.minLength}
                       min={field.type === "number" ? 0 : undefined}
                       step={field.type === "number" ? "any" : undefined}
                       value={String(value ?? "")}
@@ -433,6 +476,7 @@ export default function MasterDataPage({
                       }
                       className="mt-1.5 w-full rounded-lg border border-stone-300 px-3 py-2.5 outline-none focus:border-orange-600"
                     />
+                    {field.description && <span className="mt-1 block text-xs font-normal leading-5 text-stone-500">{field.description}</span>}
                   </label>
                 );
               })}

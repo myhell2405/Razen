@@ -57,6 +57,7 @@ public sealed record ProductResponse(
     string Name,
     decimal Price,
     bool IsActive,
+    bool HasRecipe,
     DateTimeOffset CreatedAt);
 
 /// <summary>Data required to create a measurement unit.</summary>
