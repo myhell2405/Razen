@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SIM.GeprekRazen.Domain.Entities;
+using SIM.GeprekRazen.Domain.Enums;
 
 namespace SIM.GeprekRazen.Infrastructure.Persistence;
 
@@ -10,6 +12,36 @@ public static class DbInitializer
     {
         using var scope = services.CreateScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        if (!await dbContext.Users.AnyAsync(cancellationToken))
+        {
+            var configuration = scope.ServiceProvider.GetRequiredService<IConfiguration>();
+            var ownerPassword = configuration["BootstrapUsers:OwnerPassword"];
+            if (string.IsNullOrWhiteSpace(ownerPassword))
+            {
+                throw new InvalidOperationException(
+                    "No users exist. Set BootstrapUsers:OwnerPassword to create the initial Owner account.");
+            }
+
+            var ownerUsername = (configuration["BootstrapUsers:OwnerUsername"] ?? "owner")
+                .Trim()
+                .ToLowerInvariant();
+            if (string.IsNullOrWhiteSpace(ownerUsername))
+            {
+                throw new InvalidOperationException("BootstrapUsers:OwnerUsername cannot be empty.");
+            }
+
+            var ownerFullName = configuration["BootstrapUsers:OwnerFullName"] ?? "Owner Razen";
+            dbContext.Users.Add(new User
+            {
+                Username = ownerUsername,
+                FullName = ownerFullName,
+                PasswordHash = BCrypt.Net.BCrypt.HashPassword(ownerPassword),
+                Role = UserRole.Owner,
+                IsActive = true
+            });
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
 
         var branchesByName = (await dbContext.Branches.ToListAsync(cancellationToken))
             .GroupBy(branch => branch.Name, StringComparer.Ordinal)

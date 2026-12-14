@@ -8,6 +8,9 @@ Thumbs.db
 .DS_Store
 .vscode/
 .idea/
+.env
+.env.*
+!.env.docker.example
 
 # .NET / Backend
 **/bin/

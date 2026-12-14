@@ -127,7 +127,7 @@ function hasPageAccess(role: UserRole, branchId: string | null, pathname: string
   );
 }
 
-export default function ProtectedLayout({ children }: LayoutProps<"/">) {
+function ProtectedLayoutContent({ children }: { children: React.ReactNode }) {
   const serializedUser = useSyncExternalStore(subscribeToSession, getSerializedUserSnapshot, getServerUser);
   const router = useRouter();
   const pathname = usePathname();
@@ -321,6 +321,18 @@ export default function ProtectedLayout({ children }: LayoutProps<"/">) {
         </div>
       </div>
     </SessionContext.Provider>
+  );
+}
+
+export default function ProtectedLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <Suspense fallback={
+      <main className="grid min-h-screen place-items-center bg-[#f7f7f8] text-sm text-stone-500">
+        Memuat halaman...
+      </main>
+    }>
+      <ProtectedLayoutContent>{children}</ProtectedLayoutContent>
+    </Suspense>
   );
 }
 
