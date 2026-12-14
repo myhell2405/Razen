@@ -11,6 +11,9 @@ Thumbs.db
 .env
 .env.*
 !.env.docker.example
+/cloudflared/config.yml
+/cloudflared/credentials.json
+/.cloudflared/
 
 # .NET / Backend
 **/bin/

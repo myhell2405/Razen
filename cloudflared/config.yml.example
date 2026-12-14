@@ -1,0 +1,9 @@
+tunnel: REPLACE_WITH_TUNNEL_UUID
+credentials-file: /etc/cloudflared/credentials.json
+
+ingress:
+  - hostname: pos.example.com
+    service: http://frontend:3000
+  - hostname: api.example.com
+    service: http://backend:8080
+  - service: http_status:404

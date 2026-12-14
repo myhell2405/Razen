@@ -7,3 +7,6 @@
 **/wwwroot/uploads/receipts
 .git
 .codex-build
+cloudflared/credentials.json
+cloudflared/config.yml
+.cloudflared

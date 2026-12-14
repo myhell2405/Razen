@@ -10,6 +10,7 @@ Dokumentasi ini mengikuti implementasi yang ada di repository. Contoh password d
 - [Arsitektur dan tech stack](#arsitektur-dan-tech-stack)
 - [Alur kerja fitur](#alur-kerja-fitur)
 - [Instalasi dengan Docker](#instalasi-dengan-docker)
+- [Deploy publik lewat Cloudflare Tunnel](DEPLOY_CLOUDFLARE.md)
 - [Instalasi lokal](#instalasi-lokal-tanpa-docker)
 - [Panduan operasional](#panduan-operasional)
 - [Koneksi frontend, API, dan database](#koneksi-frontend-api-dan-database)
