@@ -27,7 +27,7 @@ public sealed class CategoryService(AppDbContext dbContext) : ICategoryService
         CreateCategoryRequest request,
         CancellationToken cancellationToken)
     {
-        var category = new ProductCategory { Name = request.Name.Trim() };
+        var category = new ProductCategory { Name = request.Name.Trim(), ImageUrl = request.ImageUrl };
         dbContext.ProductCategories.Add(category);
         await dbContext.SaveChangesAsync(cancellationToken);
         return ToResponse(category);
@@ -46,6 +46,7 @@ public sealed class CategoryService(AppDbContext dbContext) : ICategoryService
         }
 
         category.Name = request.Name.Trim();
+        category.ImageUrl = request.ImageUrl;
         category.IsActive = request.IsActive;
         await dbContext.SaveChangesAsync(cancellationToken);
         return ToResponse(category);
@@ -66,5 +67,5 @@ public sealed class CategoryService(AppDbContext dbContext) : ICategoryService
     }
 
     private static CategoryResponse ToResponse(ProductCategory category) =>
-        new(category.Id, category.Name, category.IsActive, UtcDateTime.ToOffset(category.CreatedAt));
+        new(category.Id, category.Name, category.ImageUrl, category.IsActive, UtcDateTime.ToOffset(category.CreatedAt));
 }

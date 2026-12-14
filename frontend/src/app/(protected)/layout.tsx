@@ -52,12 +52,26 @@ const cashierRoles: readonly UserRole[] = ["Employee"];
 const managerRoles: readonly UserRole[] = ["Admin"];
 const ownerRoles: readonly UserRole[] = ["Owner"];
 const inventoryDataRoles: readonly UserRole[] = ["Admin"];
-
 const managementLinks: NavigationLink[] = [
-  { href: "/branches", label: "Cabang", roles: ownerRoles },
   { href: "/users", label: "Pengguna", roles: ownerRoles },
-  { href: "/products", label: "Produk & resep", roles: ownerRoles },
-  { href: "/categories", label: "Kategori produk", roles: ownerRoles },
+  { href: "/branches", label: "Cabang", roles: ownerRoles },
+  { href: "/products", label: "Menu", roles: managerRoles },
+  { href: "/categories", label: "Kategori", roles: managerRoles },
+];
+
+const ownerNavigationGroups: NavigationGroup[] = [
+  {
+    label: "Dashboard",
+    links: [{ href: "/dashboard", label: "Dashboard", roles: ownerRoles }],
+  },
+  {
+    label: "Keuangan",
+    links: [
+      { href: "/reports", label: "Laporan Penjualan", roles: ownerRoles },
+      { href: "/expenses", label: "Laporan Pengeluaran", roles: ownerRoles },
+      { href: "/reports/profit-loss", label: "Laba Rugi", roles: ownerRoles },
+    ],
+  },
 ];
 
 const navigationGroups: NavigationGroup[] = [
@@ -65,6 +79,7 @@ const navigationGroups: NavigationGroup[] = [
     label: "Dashboard",
     links: [
       { href: "/dashboard", label: "Dashboard Kasir", roles: cashierRoles },
+      { href: "/dashboard", label: "Dashboard Manajer", roles: managerRoles },
       { href: "/dashboard", label: "Ringkasan usaha", roles: ownerRoles },
     ],
   },
@@ -73,19 +88,19 @@ const navigationGroups: NavigationGroup[] = [
     links: [
       { href: "/pos", label: "Mulai transaksi", roles: cashierRoles },
       { href: "/orders", label: "Riwayat penjualan", roles: cashierRoles },
-      { href: "/shifts", label: "Shift kasir", roles: cashierRoles },
+      { href: "/shifts", label: "Sif kasir", roles: cashierRoles },
     ],
   },
   {
     label: "Inventori",
     links: [
-      { href: "/stocks", label: "Stok & kartu stok", roles: managerRoles },
+      { href: "/stocks", label: "Lihat stok bahan", roles: managerRoles },
       { href: "/purchases", label: "Catat pembelian", roles: managerRoles },
-      { href: "/stocks/opname", label: "Stok opname", roles: managerRoles },
-      { href: "/stocks/waste", label: "Barang rusak / konsumsi", roles: managerRoles },
-      { href: "/stocks/transfers", label: "Transfer antarcabang", roles: managerRoles },
+      { href: "/stocks/waste", label: "Catat bahan rusak atau terpakai", roles: managerRoles },
+      { href: "/stocks/transfers", label: "Kirim stok ke cabang lain", roles: managerRoles },
       { href: "/raw-materials", label: "Bahan baku", roles: inventoryDataRoles },
       { href: "/units", label: "Satuan", roles: inventoryDataRoles },
+      { href: "/stocks/opname", label: "Hitung stok", roles: managerRoles },
     ],
   },
   {
@@ -101,7 +116,7 @@ const navigationGroups: NavigationGroup[] = [
 
 const roleRoutes: Record<UserRole, readonly string[]> = {
   Employee: ["/dashboard", "/pos", "/orders", "/shifts"],
-  Admin: ["/stocks", "/purchases", "/stocks/opname", "/stocks/waste", "/stocks/transfers", "/raw-materials", "/units"],
+  Admin: ["/dashboard", "/stocks", "/purchases", "/stocks/opname", "/stocks/waste", "/stocks/transfers", "/raw-materials", "/units", "/products", "/categories"],
   Owner: ["/dashboard", "/expenses", "/reports", "/branches", "/users", "/products", "/categories"],
 };
 
@@ -167,7 +182,8 @@ export default function ProtectedLayout({ children }: LayoutProps<"/">) {
     clearSession();
     router.replace("/login");
   };
-  const visibleGroups = navigationGroups
+  const groupsForRole = user?.role === "Owner" ? ownerNavigationGroups : navigationGroups;
+  const visibleGroups = groupsForRole
     .map((group) => ({
       ...group,
       links: group.links.filter((link) =>
@@ -178,6 +194,7 @@ export default function ProtectedLayout({ children }: LayoutProps<"/">) {
   const visibleManagementLinks = managementLinks.filter((link) =>
     Boolean(user && link.roles?.includes(user.role)),
   );
+  const managementGroupLabel = user?.role === "Admin" ? "Produk" : "Pengaturan";
   const pathSegments = pathname.split("/").filter(Boolean);
   const pageTitle = pathname === "/dashboard" ? "Beranda"
     : pathname === "/pos" ? "Penjualan"
@@ -188,7 +205,7 @@ export default function ProtectedLayout({ children }: LayoutProps<"/">) {
         : pathname.startsWith("/stocks") ? "Persediaan"
                   : pathname.startsWith("/raw-materials") ? "Bahan baku"
                     : pathname === "/units" ? "Satuan"
-                  : pathname === "/shifts" ? "Shift Kasir"
+                  : pathname === "/shifts" ? "Sif Kasir"
                     : pathname === "/purchases" ? "Pembelian"
                       : pathSegments[pathSegments.length - 1]?.replaceAll("-", " ").replace(/\b\w/g, (letter) => letter.toUpperCase()) ?? "Razen";
 
@@ -237,7 +254,7 @@ export default function ProtectedLayout({ children }: LayoutProps<"/">) {
             </span>
           </Link>
           <Suspense fallback={<nav aria-label="Navigasi utama" className="flex-1" />}>
-            <DesktopNavigation groups={visibleGroups} managementLinks={visibleManagementLinks} canManage={visibleManagementLinks.length > 0} />
+            <DesktopNavigation groups={visibleGroups} managementLinks={visibleManagementLinks} managementGroupLabel={managementGroupLabel} canManage={visibleManagementLinks.length > 0} />
           </Suspense>
           <div className="border-t border-stone-100 p-4">
             <div className="flex items-center gap-3 rounded-xl bg-stone-50 p-3">
@@ -295,7 +312,7 @@ export default function ProtectedLayout({ children }: LayoutProps<"/">) {
                   <button type="button" onClick={() => setMobileMenu({ open: false, path: pathname })} aria-label="Tutup navigasi" className="grid h-9 w-9 place-items-center rounded-lg text-stone-500 hover:bg-stone-100"><MenuGlyph open /></button>
                 </div>
                 {user.role === "Admin" && (user.branchIds?.length ?? 0) > 1 && <ManagerBranchSwitcher user={user} compact />}
-                <GroupedNavigation groups={[...visibleGroups, ...(visibleManagementLinks.length > 0 ? [{ label: "Pengaturan", links: visibleManagementLinks }] : [])]} pathname={pathname} onNavigate={() => setMobileMenu({ open: false, path: pathname })} mobile />
+                <GroupedNavigation groups={[...visibleGroups, ...(visibleManagementLinks.length > 0 ? [{ label: managementGroupLabel, links: visibleManagementLinks }] : [])]} pathname={pathname} onNavigate={() => setMobileMenu({ open: false, path: pathname })} mobile />
                 <button type="button" onClick={logout} className="mt-4 w-full rounded-lg border border-stone-200 px-3 py-2.5 text-left text-sm font-semibold text-stone-700">Keluar</button>
               </div>
             </div>
@@ -349,16 +366,18 @@ function ManagerActiveBranchName({ user }: { user: AuthenticatedUser }) {
 function DesktopNavigation({
   groups,
   managementLinks: settingsLinks,
+  managementGroupLabel,
   canManage,
 }: {
   groups: NavigationGroup[];
   managementLinks: NavigationLink[];
+  managementGroupLabel: string;
   canManage: boolean;
 }) {
   const pathname = usePathname();
   return (
     <div className="flex-1 overflow-y-auto px-4 py-6">
-      <GroupedNavigation groups={[...groups, ...(canManage ? [{ label: "Pengaturan", links: settingsLinks }] : [])]} pathname={pathname} />
+      <GroupedNavigation groups={[...groups, ...(canManage ? [{ label: managementGroupLabel, links: settingsLinks }] : [])]} pathname={pathname} />
     </div>
   );
 }

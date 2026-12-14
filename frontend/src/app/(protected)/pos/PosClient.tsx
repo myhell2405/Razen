@@ -19,6 +19,7 @@ interface Product {
   categoryName: string;
   name: string;
   price: number;
+  imageUrl: string | null;
   isActive: boolean;
   hasRecipe: boolean;
 }
@@ -86,7 +87,13 @@ const paymentMethods = [
   { value: "ONLINE_PLATFORM", label: "Transfer / online", icon: "▤" },
 ];
 
-function getProductImage(productName: string): string {
+function getProductImage(product: Pick<Product, "name" | "imageUrl">): string {
+  if (product.imageUrl) {
+    if (/^https?:\/\//i.test(product.imageUrl)) return product.imageUrl;
+    const apiOrigin = (process.env.NEXT_PUBLIC_API_URL ?? "").replace(/\/api\/v1\/?$/, "");
+    return `${apiOrigin}${product.imageUrl}`;
+  }
+  const productName = product.name;
   const name = productName.toLocaleLowerCase();
   if (name.includes("teh")) return "/menu-es-teh.jpg";
   if (name.includes("bbq")) return "/menu-ayam-bbq.jpg";
@@ -284,11 +291,11 @@ export default function PosPage() {
       {!branchId && <Notice error>{canViewAll ? "Pilih cabang untuk memulai transaksi." : "Akun kasir belum ditetapkan ke cabang."}</Notice>}
       {branchId && !isShiftLoading && !activeShift && (
         <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-5">
-          <h2 className="font-semibold text-amber-900">Belum ada shift kasir aktif</h2>
+          <h2 className="font-semibold text-amber-900">Belum ada sif kasir aktif</h2>
           <p className="mt-1 text-sm text-amber-800">
-            Buka shift sebelum menerima pesanan POS.
+            Buka sif sebelum menerima pesanan.
           </p>
-          <Link href="/shifts" className="mt-3 inline-block rounded-lg bg-amber-800 px-4 py-2 text-sm font-semibold text-white">Buka halaman shift</Link>
+          <Link href="/shifts" className="mt-3 inline-block rounded-lg bg-amber-800 px-4 py-2 text-sm font-semibold text-white">Buka halaman sif</Link>
         </div>
       )}
 
@@ -347,7 +354,7 @@ export default function PosPage() {
                     <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-3">
                       {section.products.map((product) => (
                         <button key={product.id} type="button" onClick={() => adjustItem(product.id, 1)} className="flex min-w-0 items-center gap-2 rounded-xl border border-stone-200 bg-white p-2 text-left transition hover:border-orange-400 hover:shadow-sm sm:gap-3 sm:p-3">
-                          <Image src={getProductImage(product.name)} alt="" width={72} height={72} className="h-14 w-14 shrink-0 rounded-lg object-cover sm:h-16 sm:w-16" />
+                          <Image src={getProductImage(product)} alt="" width={72} height={72} unoptimized className="h-14 w-14 shrink-0 rounded-lg object-cover sm:h-16 sm:w-16" />
                           <span className="min-w-0">
                             <span className="block text-[9px] font-medium text-stone-400 sm:text-[10px]">{product.categoryName}</span>
                             <span className="mt-1 line-clamp-2 block text-[11px] font-semibold leading-tight text-stone-900 sm:text-sm">{product.name}</span>
@@ -367,7 +374,7 @@ export default function PosPage() {
           <aside className="h-fit rounded-xl border border-stone-200 bg-white p-4 sm:p-5 lg:sticky lg:top-24">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-bold sm:text-lg">Daftar Pesanan</h2>
-              <span className="rounded-full bg-green-100 px-2.5 py-1 text-xs font-semibold text-green-800">Shift aktif</span>
+              <span className="rounded-full bg-green-100 px-2.5 py-1 text-xs font-semibold text-green-800">Sif aktif</span>
             </div>
             <div className="mt-3 max-h-52 space-y-2 overflow-y-auto sm:mt-4 sm:max-h-72 sm:space-y-3">
               {cartItems.length === 0 ? <p className="py-8 text-center text-sm text-stone-400">Keranjang masih kosong.</p> : cartItems.map(({ product, quantity, subtotal: lineSubtotal }) => (

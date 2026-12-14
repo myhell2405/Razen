@@ -120,8 +120,8 @@ export default function WastePage() {
   return (
     <section>
       <PageHeader
-        title="Barang Rusak, Sisa & Konsumsi"
-        description="Catat bahan rusak/kedaluwarsa atau konsumsi karyawan dengan alasan wajib. Saldo tidak dapat dikurangi melebihi stok tersedia."
+        title="Catat Bahan Rusak atau Terpakai"
+        description="Catat bahan yang rusak, kedaluwarsa, tersisa, atau dipakai karyawan. Tulis alasannya. Jumlah yang dicatat tidak boleh lebih banyak dari stok tersedia."
       />
       {(optionsError || error) && <Notice error>{optionsError || error}</Notice>}
       {notice && <Notice>{notice}</Notice>}
@@ -146,9 +146,9 @@ export default function WastePage() {
             </select>
           </label>
           <label className="block text-sm font-medium text-stone-700">
-            Bahan baku
+            Nama bahan
             <select required value={rawMaterialId} onChange={(event) => setRawMaterialId(event.target.value)} className={inputClass}>
-              <option value="">Pilih bahan baku</option>
+              <option value="">Pilih bahan</option>
               {materials.map((material) => (
                 <option key={material.id} value={material.id}>{material.name} ({material.unitName})</option>
               ))}

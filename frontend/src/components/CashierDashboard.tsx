@@ -23,6 +23,12 @@ interface CashierShift {
   expectedCash: number;
 }
 
+const cashierQuickLinks = [
+  { href: "/pos", label: "Mulai Penjualan", icon: "+", color: "bg-[#bf111b]" },
+  { href: "/orders", label: "Lihat Transaksi", icon: "≡", color: "bg-blue-600" },
+  { href: "/shifts", label: "Buka / Tutup Sif", icon: "◷", color: "bg-teal-600" },
+];
+
 function isNotFound(error: unknown): boolean {
   return typeof error === "object"
     && error !== null
@@ -90,6 +96,15 @@ export default function CashierDashboard() {
         </Link>
       </header>
 
+      <nav aria-label="Kartu akses kasir" className="grid grid-cols-3 gap-3">
+        {cashierQuickLinks.map((item) => (
+          <Link key={item.href} href={item.href} className="flex min-h-28 flex-col items-center justify-center gap-2 rounded-xl border border-stone-200 bg-white p-3 text-center transition hover:shadow-sm">
+            <span className={`grid h-11 w-11 place-items-center rounded-xl text-xl font-bold text-white ${item.color}`}>{item.icon}</span>
+            <span className="text-xs font-semibold leading-tight text-stone-700 sm:text-sm">{item.label}</span>
+          </Link>
+        ))}
+      </nav>
+
       {error && <Notice error>{error}</Notice>}
 
       <div className="grid gap-3 sm:grid-cols-2">
@@ -100,13 +115,13 @@ export default function CashierDashboard() {
       <section className="rounded-xl border border-stone-200 bg-white p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="font-bold">Shift kasir</h2>
+            <h2 className="font-bold">Sif kasir</h2>
             <p className="mt-1 text-sm text-stone-500">
-              {shift ? `Sedang berjalan sejak ${formatDate(shift.openedAt)}` : "Belum ada shift yang dibuka hari ini."}
+              {shift ? `Sedang berjalan sejak ${formatDate(shift.openedAt)}` : "Belum ada sif yang dibuka hari ini."}
             </p>
           </div>
           <Link href="/shifts" className={shift ? secondaryButtonClass : operationButtonClass}>
-            {shift ? "Lihat / tutup shift" : "Buka shift"}
+            {shift ? "Lihat / tutup sif" : "Buka sif"}
           </Link>
         </div>
       </section>

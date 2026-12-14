@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/app/(protected)/layout";
+import FinanceNavigation from "@/components/FinanceNavigation";
 import {
   BranchSelect,
   Notice,
@@ -98,6 +99,7 @@ export default function ProfitLossPage() {
 
   return (
     <section>
+      <div className="mb-5"><FinanceNavigation /></div>
       <header className="hidden flex-col gap-4 lg:flex-row lg:items-end lg:justify-between lg:flex">
         <div>
           <p className="text-sm font-medium text-orange-800">Laporan &amp; Analitik</p>

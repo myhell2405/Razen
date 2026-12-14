@@ -5,6 +5,7 @@ public sealed record CreateCategoryRequest
 {
     /// <summary>Category name.</summary>
     public required string Name { get; init; }
+    public string? ImageUrl { get; init; }
 }
 
 /// <summary>Data used to update a product category.</summary>
@@ -15,10 +16,11 @@ public sealed record UpdateCategoryRequest
 
     /// <summary>Whether the category is available for new products.</summary>
     public required bool IsActive { get; init; }
+    public string? ImageUrl { get; init; }
 }
 
 /// <summary>Product category details returned by the API.</summary>
-public sealed record CategoryResponse(Guid Id, string Name, bool IsActive, DateTimeOffset CreatedAt);
+public sealed record CategoryResponse(Guid Id, string Name, string? ImageUrl, bool IsActive, DateTimeOffset CreatedAt);
 
 /// <summary>Data required to create a product.</summary>
 public sealed record CreateProductRequest
@@ -31,6 +33,7 @@ public sealed record CreateProductRequest
 
     /// <summary>Retail price in the local currency.</summary>
     public decimal Price { get; init; }
+    public string? ImageUrl { get; init; }
 }
 
 /// <summary>Data used to update a product.</summary>
@@ -47,6 +50,7 @@ public sealed record UpdateProductRequest
 
     /// <summary>Whether the product can be sold.</summary>
     public required bool IsActive { get; init; }
+    public string? ImageUrl { get; init; }
 }
 
 /// <summary>Product details returned by the API.</summary>
@@ -56,6 +60,7 @@ public sealed record ProductResponse(
     string CategoryName,
     string Name,
     decimal Price,
+    string? ImageUrl,
     bool IsActive,
     bool HasRecipe,
     DateTimeOffset CreatedAt);

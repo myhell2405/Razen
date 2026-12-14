@@ -178,6 +178,7 @@ api.MapBranchEndpoints();
 api.MapUserEndpoints();
 api.MapCategoryEndpoints();
 api.MapProductEndpoints();
+api.MapCatalogImageEndpoints();
 api.MapUnitEndpoints();
 api.MapRawMaterialEndpoints();
 api.MapStockEndpoints();

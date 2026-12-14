@@ -28,21 +28,63 @@ interface RevenueDay {
 }
 
 const quickActions = [
-  { href: "/pos", label: "Kasir Penjualan", color: "bg-[#bf111b]", icon: "▣" },
-  { href: "/orders", label: "Transaksi", color: "bg-blue-600", icon: "▤" },
-  { href: "/reports", label: "Laporan", color: "bg-green-600", icon: "▧" },
-  { href: "/stocks", label: "Stok", color: "bg-orange-500", icon: "▣" },
+  { href: "/reports", label: "Penjualan", color: "bg-green-600", icon: "▧" },
+  { href: "/expenses", label: "Pengeluaran", color: "bg-amber-600", icon: "−" },
+  { href: "/reports/profit-loss", label: "Laba Rugi", color: "bg-indigo-600", icon: "=" },
+];
+
+const managerInventoryActions = [
+  { href: "/stocks", label: "Lihat Stok", color: "bg-orange-600", icon: "▦" },
+  { href: "/purchases", label: "Catat Pembelian", color: "bg-blue-600", icon: "+" },
+  { href: "/stocks/waste", label: "Catat Bahan Rusak atau Terpakai", color: "bg-red-600", icon: "!" },
+  { href: "/stocks/transfers", label: "Kirim Stok ke Cabang", color: "bg-violet-600", icon: "→" },
+  { href: "/stocks/opname", label: "Hitung Stok", color: "bg-teal-600", icon: "✓" },
 ];
 
 export default function DashboardPage() {
   const { user } = useSession();
-  return user.role === "Employee" ? <CashierDashboard /> : <OwnerDashboard />;
+  if (user.role === "Employee") return <CashierDashboard />;
+  if (user.role === "Admin") return <ManagerDashboard />;
+  return <OwnerDashboard />;
+}
+
+function ManagerDashboard() {
+  const { user } = useSession();
+
+  return (
+    <section className="space-y-5">
+      <nav aria-label="Navigasi inventori" className="sticky top-0 z-20 -mx-1 overflow-x-auto rounded-xl border border-stone-200 bg-white p-2 shadow-sm">
+        <div className="flex min-w-max gap-2">
+          {managerInventoryActions.map((action) => (
+            <Link key={action.href} href={action.href} className="whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold text-stone-700 transition hover:bg-orange-50 hover:text-orange-800">
+              {action.label}
+            </Link>
+          ))}
+        </div>
+      </nav>
+
+      <header className="rounded-xl border border-stone-200 bg-white p-5">
+        <p className="text-sm text-stone-500">Dashboard Manajer</p>
+        <h1 className="mt-1 text-xl font-bold text-stone-900">Halo, {user.fullName}</h1>
+        <p className="mt-1 text-sm text-stone-600">Pilih pekerjaan inventori yang ingin dilakukan.</p>
+      </header>
+
+      <nav aria-label="Fitur inventori" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        {managerInventoryActions.map((action) => (
+          <Link key={action.href} href={action.href} className="flex min-h-32 flex-col items-center justify-center gap-3 rounded-xl border border-stone-200 bg-white p-4 text-center transition hover:border-stone-300 hover:shadow-sm">
+            <span className={`grid h-12 w-12 place-items-center rounded-2xl text-2xl font-bold text-white ${action.color}`}>{action.icon}</span>
+            <span className="text-sm font-semibold leading-tight text-stone-700">{action.label}</span>
+          </Link>
+        ))}
+      </nav>
+    </section>
+  );
 }
 
 function OwnerDashboard() {
   const { user } = useSession();
   const canViewAll = user.role === "Owner";
-  const visibleQuickActions = quickActions.filter((action) => action.href === "/reports");
+  const visibleQuickActions = quickActions;
   const { branches, error: branchesError } = useOperationalBranches(canViewAll);
   const [branchId, setBranchId] = useState(user.branchId ?? "");
   const [startDate, setStartDate] = useState(getMonthStartInputValue());
@@ -87,7 +129,7 @@ function OwnerDashboard() {
         </div>
       </div>
 
-      <nav aria-label="Akses cepat" className="grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-4">
+      <nav aria-label="Akses cepat laporan" className="grid grid-cols-3 gap-2 sm:gap-4">
         {visibleQuickActions.map((action) => (
           <Link key={action.href} href={action.href} className="flex flex-col items-center gap-1.5 rounded-xl bg-white px-1 py-3 text-center transition hover:shadow-sm">
             <span className={`grid h-12 w-12 place-items-center rounded-2xl text-2xl font-bold text-white ${action.color}`}>{action.icon}</span>
@@ -122,12 +164,12 @@ function OwnerDashboard() {
           {report.uncostedOrderCount > 0 && <Notice error>{report.uncostedOrderCount} transaksi memiliki produk tanpa resep. HPP dan laba belum lengkap sampai resep produk dilengkapi.</Notice>}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <KpiCard title="Omzet" value={formatCurrency(report.todayGrossRevenue)} tone="blue" />
-            <KpiCard title={report.canViewFinancials ? "Pendapatan Bersih" : "Shift Aktif"} value={report.canViewFinancials ? formatCurrency(report.todayNetProfit ?? 0) : report.activeOpenShifts.toLocaleString("id-ID")} tone="green" />
+            <KpiCard title={report.canViewFinancials ? "Pendapatan Bersih" : "Sif Aktif"} value={report.canViewFinancials ? formatCurrency(report.todayNetProfit ?? 0) : report.activeOpenShifts.toLocaleString("id-ID")} tone="green" />
             <KpiCard title="Total Penjualan" value={report.totalOrders.toLocaleString("id-ID")} tone="red" />
             <KpiCard title="HPP Periode" value={report.canViewFinancials ? formatCurrency(report.periodCogs ?? 0) : "—"} tone="amber" />
           </div>
 
-          <p className="-mt-3 text-[10px] text-stone-400">Omzet periode ini {formatCurrency(report.periodGrossRevenue)} · {report.activeOpenShifts} shift aktif</p>
+          <p className="-mt-3 text-[10px] text-stone-400">Omzet periode ini {formatCurrency(report.periodGrossRevenue)} · {report.activeOpenShifts} sif aktif</p>
 
           <div className="mt-6 grid gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(320px,1fr)]">
             <section className="rounded-xl border border-stone-200 bg-white p-5">
@@ -189,11 +231,11 @@ function OwnerDashboard() {
               </>
             ) : (
               <section className="rounded-xl border border-stone-200 bg-white p-5">
-                <h2 className="font-semibold">Ringkasan shift</h2>
+                <h2 className="font-semibold">Ringkasan sif</h2>
                 <p className="mt-2 text-sm leading-6 text-stone-500">
                   Ringkasan accounting untuk laporan usaha, laba rugi, dan pengeluaran.
                 </p>
-                <Link href="/shifts" className="mt-4 inline-flex rounded-lg bg-orange-700 px-4 py-2 text-sm font-semibold text-white">Lihat shift kasir</Link>
+                <Link href="/shifts" className="mt-4 inline-flex rounded-lg bg-orange-700 px-4 py-2 text-sm font-semibold text-white">Lihat sif kasir</Link>
               </section>
             )}
           </div>

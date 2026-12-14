@@ -88,7 +88,7 @@ public static class ProductEndpoints
                 var product = await service.CreateAsync(request, cancellationToken);
                 return TypedResults.Created($"/api/v1/products/{product.Id}", product);
             })
-            .RequireAuthorization("Owner")
+            .RequireAuthorization("ManagerOwner")
             .AddEndpointFilter<ValidationEndpointFilter<CreateProductRequest>>()
             .WithName("CreateProduct")
             .WithSummary("Create a product.")
@@ -104,7 +104,7 @@ public static class ProductEndpoints
                 var product = await service.UpdateAsync(id, request, cancellationToken);
                 return product is null ? TypedResults.NotFound() : TypedResults.Ok(product);
             })
-            .RequireAuthorization("Owner")
+            .RequireAuthorization("ManagerOwner")
             .AddEndpointFilter<ValidationEndpointFilter<UpdateProductRequest>>()
             .WithName("UpdateProduct")
             .WithSummary("Update a product.")
@@ -119,7 +119,7 @@ public static class ProductEndpoints
                 var deleted = await service.DeleteAsync(id, cancellationToken);
                 return deleted ? TypedResults.NoContent() : TypedResults.NotFound();
             })
-            .RequireAuthorization("Owner")
+            .RequireAuthorization("ManagerOwner")
             .WithName("DeleteProduct")
             .WithSummary("Soft-delete a product.")
             .ProducesProblem(StatusCodes.Status404NotFound);

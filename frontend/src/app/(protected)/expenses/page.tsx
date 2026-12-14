@@ -17,6 +17,7 @@ import {
   secondaryButtonClass,
   useOperationalBranches,
 } from "@/components/OperationsCommon";
+import FinanceNavigation from "@/components/FinanceNavigation";
 import api from "@/lib/api";
 
 type ExpenseCategory = "GAS" | "LISTRIK" | "AIR" | "KEMASAN" | "TRANSPORT" | "LAINNYA";
@@ -168,6 +169,7 @@ export default function ExpensesPage() {
 
   return (
     <section>
+      <div className="mb-5"><FinanceNavigation /></div>
       <PageHeader title="Pengeluaran Operasional" description="Catat biaya cabang, kelola kategori pengeluaran, dan lampirkan tautan bukti transaksi.">
         <button type="button" onClick={openCreate} className={operationButtonClass}>Tambah pengeluaran</button>
       </PageHeader>
@@ -231,7 +233,7 @@ export default function ExpensesPage() {
                 <input type="text" maxLength={500} value={form.receiptImageUrl} onChange={(event) => setForm((current) => ({ ...current, receiptImageUrl: event.target.value }))} placeholder="https://... atau /uploads/..." className={operationInputClass} />
               </label>
             </div>
-            <p className="mt-3 text-xs text-stone-500">Pengeluaran akan dikaitkan ke shift aktif cabang, jika tersedia.</p>
+            <p className="mt-3 text-xs text-stone-500">Pengeluaran akan dikaitkan ke sif aktif cabang, jika tersedia.</p>
             <div className="mt-6 flex justify-end gap-3">
               <button type="button" onClick={() => setModalOpen(false)} className={secondaryButtonClass}>Batal</button>
               <button type="submit" disabled={saving || (!editing && canViewAll && !form.branchId)} className={operationButtonClass}>{saving ? "Menyimpan..." : "Simpan"}</button>

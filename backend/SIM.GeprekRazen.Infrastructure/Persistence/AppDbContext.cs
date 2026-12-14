@@ -72,6 +72,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             entity.ToTable("product_categories");
             entity.HasKey(category => category.Id);
             entity.Property(category => category.Name).HasMaxLength(150).IsRequired();
+            entity.Property(category => category.ImageUrl).HasMaxLength(500);
             entity.Property(category => category.IsActive).HasDefaultValue(true);
             entity.Property(category => category.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
         });
@@ -81,6 +82,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             entity.ToTable("products");
             entity.HasKey(product => product.Id);
             entity.Property(product => product.Name).HasMaxLength(200).IsRequired();
+            entity.Property(product => product.ImageUrl).HasMaxLength(500);
             entity.Property(product => product.Price).HasPrecision(12, 2);
             entity.Property(product => product.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.HasOne(product => product.Category)

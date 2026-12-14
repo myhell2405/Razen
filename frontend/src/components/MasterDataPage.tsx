@@ -15,7 +15,7 @@ export interface FieldOption {
 export interface FormField {
   name: string;
   label: string;
-  type?: "text" | "number" | "password" | "select" | "checkbox" | "checkboxes";
+  type?: "text" | "number" | "password" | "select" | "checkbox" | "checkboxes" | "image";
   required?: boolean;
   requiredOnCreate?: boolean;
   defaultValue?: FormValue;
@@ -89,6 +89,7 @@ export default function MasterDataPage({
   const [editing, setEditing] = useState<DataRow | null>(null);
   const [form, setForm] = useState<Record<string, FormValue>>({});
   const [saving, setSaving] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
 
   const loadRows = useCallback(async () => {
     try {
@@ -195,6 +196,7 @@ export default function MasterDataPage({
 
   async function submitForm(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (uploadingImage) return;
     setSaving(true);
     setErrorMessage("");
     try {
@@ -397,6 +399,43 @@ export default function MasterDataPage({
                   );
                 }
 
+                if (field.type === "image") {
+                  const imageUrl = typeof value === "string" ? value : "";
+                  const apiOrigin = (process.env.NEXT_PUBLIC_API_URL ?? "").replace(/\/api\/v1\/?$/, "");
+                  const previewUrl = imageUrl.startsWith("/") ? `${apiOrigin}${imageUrl}` : imageUrl;
+                  return (
+                    <div key={field.name} className="block text-sm font-medium text-stone-700">
+                      <span>{field.label}</span>
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        disabled={uploadingImage}
+                        onChange={async (event) => {
+                          const file = event.target.files?.[0];
+                          if (!file) return;
+                          setUploadingImage(true);
+                          setErrorMessage("");
+                          try {
+                            const upload = new FormData();
+                            upload.append("image", file);
+                            const { data } = await api.post<{ imageUrl: string }>("/catalog-images", upload);
+                            updateField(field.name, data.imageUrl);
+                          } catch (error: unknown) {
+                            setErrorMessage(getErrorMessage(error));
+                          } finally {
+                            setUploadingImage(false);
+                            event.target.value = "";
+                          }
+                        }}
+                        className="mt-1.5 block w-full rounded-lg border border-stone-300 bg-white px-3 py-2.5 text-sm font-normal"
+                      />
+                      <p className="mt-1 text-xs font-normal text-stone-500">JPG, PNG, atau WebP. Maksimal 5 MB.</p>
+                      {uploadingImage && <p className="mt-2 text-xs text-stone-500">Mengunggah gambar...</p>}
+                      {previewUrl && <img src={previewUrl} alt={`Pratinjau ${field.label.toLocaleLowerCase()}`} className="mt-3 h-24 w-24 rounded-lg border border-stone-200 object-cover" />}
+                    </div>
+                  );
+                }
+
                 if (field.type === "select") {
                   const availableOptions = field.options ?? optionsByEndpoint[field.optionsEndpoint ?? ""] ?? [];
                   const options = field.name === "role" && user.role !== "Owner"
@@ -484,7 +523,7 @@ export default function MasterDataPage({
                 <button type="button" onClick={closeForm} className="rounded-lg border border-stone-300 px-4 py-2 text-sm font-medium hover:bg-stone-50">
                   Batal
                 </button>
-                <button type="submit" disabled={saving} className="rounded-lg bg-orange-700 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-800 disabled:opacity-60">
+                <button type="submit" disabled={saving || uploadingImage} className="rounded-lg bg-orange-700 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-800 disabled:opacity-60">
                   {saving ? "Menyimpan..." : "Simpan"}
                 </button>
               </div>

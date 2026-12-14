@@ -1,19 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useSession } from "@/app/(protected)/layout";
 import { BranchSelect, Notice, formatCurrency, getInventoryError } from "@/components/InventoryCommon";
+import FinanceNavigation from "@/components/FinanceNavigation";
 import { getLocalDateInputValue, operationInputClass, useOperationalBranches } from "@/components/OperationsCommon";
 import api from "@/lib/api";
 import type { DashboardReport, ProfitLossReport } from "@/lib/reports";
-
-const reportTabs = [
-  { href: "/reports", label: "Ringkasan" },
-  { href: "/expenses", label: "Biaya" },
-  { href: "/reports/profit-loss", label: "Laba Rugi" },
-  { href: "/reports/audit", label: "Audit" },
-];
 
 export default function ReportsPage() {
   const { user } = useSession();
@@ -80,13 +73,7 @@ export default function ReportsPage() {
 
   return (
     <section className="space-y-4">
-      <nav aria-label="Jenis laporan" className="grid grid-cols-4 gap-1 rounded-xl bg-white p-1">
-        {reportTabs.map((tab) => (
-          <Link key={tab.href} href={tab.href} aria-current={tab.href === "/reports" ? "page" : undefined} className={`rounded-lg px-2 py-2.5 text-center text-[10px] font-semibold sm:text-xs ${tab.href === "/reports" ? "bg-[#bf111b] text-white" : "text-stone-600 hover:bg-stone-100"}`}>
-            {tab.label}
-          </Link>
-        ))}
-      </nav>
+      <FinanceNavigation />
 
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-sm font-bold">Ringkasan Keuangan Hari Ini</h2>

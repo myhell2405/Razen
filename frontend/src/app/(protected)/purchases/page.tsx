@@ -125,7 +125,7 @@ export default function PurchasesPage() {
         notes: notes.trim() || null,
         items: rows.map((row) => {
           const material = materials.find((item) => item.id === row.rawMaterialId);
-          if (!material) throw new Error("Pilih bahan baku untuk setiap baris pembelian.");
+          if (!material) throw new Error("Pilih bahan untuk setiap baris pembelian.");
           return {
             rawMaterialId: material.id,
             unitId: material.unitId,
@@ -154,8 +154,8 @@ export default function PurchasesPage() {
   return (
     <section>
       <PageHeader
-        title="Pembelian Bahan Baku"
-        description="Catat pembelian multi-item. Stok cabang dan biaya rata-rata tertimbang akan diperbarui dalam satu transaksi."
+        title="Catat Pembelian Bahan"
+        description="Catat bahan yang dibeli agar jumlah stok bertambah."
       >
         {canViewAll && (
           <div className="w-full sm:w-64">
@@ -210,14 +210,14 @@ export default function PurchasesPage() {
             return (
               <div key={row.key} className="grid gap-3 rounded-lg border border-stone-100 bg-stone-50 p-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_1fr_1fr_auto] lg:items-end">
                 <label className="block text-sm font-medium text-stone-700">
-                  Bahan baku
+                  Nama bahan
                   <select
                     required
                     value={row.rawMaterialId}
                     onChange={(event) => updateRow(row.key, { rawMaterialId: event.target.value })}
                     className={inputClass}
                   >
-                    <option value="">Pilih bahan baku</option>
+                    <option value="">Pilih bahan</option>
                     {materials.map((material) => (
                       <option key={material.id} value={material.id}>{material.name} ({material.unitName})</option>
                     ))}

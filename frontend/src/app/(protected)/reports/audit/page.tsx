@@ -66,7 +66,7 @@ export default function ReportAuditPage() {
       <header>
         <p className="text-sm font-medium text-orange-800">Laporan &amp; Analitik</p>
         <h1 className="mt-1 text-2xl font-bold">Audit Selisih</h1>
-        <p className="mt-2 max-w-2xl text-sm text-stone-500">Tinjau selisih kas saat penutupan shift serta selisih fisik dan sistem dari stok opname.</p>
+        <p className="mt-2 max-w-2xl text-sm text-stone-500">Tinjau selisih kas saat penutupan sif serta selisih fisik dan sistem dari stok opname.</p>
       </header>
       {error && <Notice error>{error}</Notice>}
       <div className="mt-6 grid gap-3 rounded-xl border border-stone-200 bg-white p-4 sm:grid-cols-3 sm:items-end">
@@ -82,7 +82,7 @@ export default function ReportAuditPage() {
 
       <section className="mt-6">
         <div className="flex items-end justify-between gap-3">
-          <div><h2 className="text-lg font-semibold">Selisih kas shift</h2><p className="mt-1 text-sm text-stone-500">Shift tertutup dengan kas aktual yang berbeda dari kas harapan.</p></div>
+          <div><h2 className="text-lg font-semibold">Selisih kas sif</h2><p className="mt-1 text-sm text-stone-500">Sif ditutup dengan kas aktual yang berbeda dari kas harapan.</p></div>
           <span className="rounded-full bg-amber-100 px-3 py-1 text-sm font-semibold text-amber-900">{report?.shiftCashDiscrepancies.length ?? 0}</span>
         </div>
         <div className="mt-3 overflow-hidden rounded-xl border border-stone-200 bg-white">

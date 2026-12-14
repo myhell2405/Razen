@@ -43,7 +43,8 @@ public sealed class ProductService(AppDbContext dbContext) : IProductService
             CategoryId = category.Id,
             Category = category,
             Name = request.Name.Trim(),
-            Price = request.Price
+            Price = request.Price,
+            ImageUrl = request.ImageUrl
         };
         dbContext.Products.Add(product);
         await dbContext.SaveChangesAsync(cancellationToken);
@@ -69,6 +70,7 @@ public sealed class ProductService(AppDbContext dbContext) : IProductService
         product.Category = category;
         product.Name = request.Name.Trim();
         product.Price = request.Price;
+        product.ImageUrl = request.ImageUrl;
         product.IsActive = request.IsActive;
         await dbContext.SaveChangesAsync(cancellationToken);
         return ToResponse(product);
@@ -101,6 +103,7 @@ public sealed class ProductService(AppDbContext dbContext) : IProductService
             product.Category.Name,
             product.Name,
             product.Price,
+            product.ImageUrl,
             product.IsActive,
             product.Recipes.Count > 0,
             UtcDateTime.ToOffset(product.CreatedAt));

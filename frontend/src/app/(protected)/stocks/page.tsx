@@ -179,8 +179,8 @@ export default function StocksPage() {
   return (
     <section>
       <div className="hidden lg:block"><PageHeader
-        title="Monitoring Saldo Stok"
-        description="Pantau saldo dan mutasi stok, serta catat pemakaian produksi berdasarkan resep yang telah dikonfigurasi."
+        title="Lihat Stok Bahan"
+        description="Lihat jumlah bahan yang tersedia di cabang. Bagian “Hampir habis” menunjukkan bahan yang perlu segera dibeli."
       >
         {canViewAll && (
           <div className="w-full sm:w-64">
@@ -203,11 +203,11 @@ export default function StocksPage() {
 
       <div className="mt-6 hidden gap-3 sm:grid sm:grid-cols-2">
         <div className="rounded-xl border border-stone-200 bg-white p-4">
-          <p className="text-sm text-stone-500">Bahan terpantau</p>
+          <p className="text-sm text-stone-500">Jumlah jenis bahan</p>
           <p className="mt-2 text-2xl font-bold">{stocks.length}</p>
         </div>
         <div className={`rounded-xl border p-4 ${lowStockCount ? "border-amber-200 bg-amber-50" : "border-stone-200 bg-white"}`}>
-          <p className="text-sm text-stone-500">Peringatan stok menipis</p>
+          <p className="text-sm text-stone-500">Bahan hampir habis</p>
           <p className={`mt-2 text-2xl font-bold ${lowStockCount ? "text-amber-800" : "text-stone-900"}`}>
             {lowStockCount}
           </p>
@@ -221,29 +221,29 @@ export default function StocksPage() {
             onClick={() => setTab("balances")}
             className={`rounded-lg px-3 py-2 text-xs font-semibold sm:px-4 sm:text-sm ${tab === "balances" ? "bg-[#bf111b] text-white" : "text-stone-600"}`}
           >
-            Stok Barang
+            Semua stok
           </button>
           <button
             type="button"
             onClick={() => setTab("low-stock")}
             className={`rounded-lg px-3 py-2 text-xs font-semibold sm:px-4 sm:text-sm ${tab === "low-stock" ? "bg-[#bf111b] text-white" : "text-stone-600"}`}
           >
-            Stok Menipis
+            Hampir habis
           </button>
-          <button type="button" onClick={() => setTab("movements")} className={`rounded-lg px-3 py-2 text-xs font-semibold sm:px-4 sm:text-sm ${tab === "movements" ? "bg-[#bf111b] text-white" : "text-stone-600"}`}>Mutasi</button>
+          <button type="button" onClick={() => setTab("movements")} className={`rounded-lg px-3 py-2 text-xs font-semibold sm:px-4 sm:text-sm ${tab === "movements" ? "bg-[#bf111b] text-white" : "text-stone-600"}`}>Riwayat perubahan stok</button>
           <button
             type="button"
             onClick={() => setTab("production")}
             className={`rounded-lg px-3 py-2 text-xs font-semibold sm:px-4 sm:text-sm ${tab === "production" ? "bg-[#bf111b] text-white" : "text-stone-600"}`}
           >
-            Pemakaian produksi
+            Catat bahan terpakai
           </button>
         </div>
         <input
           type="search"
           value={search}
           onChange={(event) => setSearch(event.target.value)}
-          placeholder="Cari bahan atau mutasi"
+          placeholder="Cari nama bahan"
           className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2.5 text-sm sm:max-w-xs"
         />
       </div>
@@ -277,7 +277,7 @@ export default function StocksPage() {
               </button>
             </div>
             <p className="text-xs leading-5 text-stone-500 sm:col-span-2 lg:col-span-4">
-              Semua bahan pada resep akan dipotong atomik. Resep dikelola Owner; stok yang tidak mencukupi akan membatalkan seluruh transaksi.
+              Saat pesanan dibuat, bahan yang dipakai akan dikurangi dari stok. Jika stok tidak cukup, pesanan tidak bisa diproses. Hubungi Owner jika pemakaian bahan perlu diubah.
             </p>
           </form>
         ) : loading || optionsLoading ? (
@@ -299,10 +299,10 @@ export default function StocksPage() {
               <thead className="bg-stone-50 text-xs uppercase tracking-wide text-stone-500">
                 <tr>
                   {canViewAll && <th className="px-4 py-3 font-semibold">Cabang</th>}
-                  <th className="px-4 py-3 font-semibold">Bahan baku</th>
-                  <th className="px-4 py-3 font-semibold">Saldo</th>
-                  <th className="px-4 py-3 font-semibold">Batas minimum</th>
-                  <th className="px-4 py-3 font-semibold">Biaya rata-rata</th>
+                  <th className="px-4 py-3 font-semibold">Nama bahan</th>
+                  <th className="px-4 py-3 font-semibold">Jumlah stok</th>
+                  <th className="px-4 py-3 font-semibold">Batas stok</th>
+                  <th className="px-4 py-3 font-semibold">Harga rata-rata</th>
                   <th className="px-4 py-3 font-semibold">Status</th>
                 </tr>
               </thead>
@@ -318,7 +318,7 @@ export default function StocksPage() {
                     <td className="px-4 py-3">{formatCurrency(stock.averageCost)}</td>
                     <td className="px-4 py-3">
                       <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${stock.isLowStock ? "bg-amber-100 text-amber-800" : "bg-green-100 text-green-800"}`}>
-                        {stock.isLowStock ? "Stok menipis" : "Aman"}
+                        {stock.isLowStock ? "Hampir habis" : "Cukup"}
                       </span>
                     </td>
                   </tr>
@@ -335,9 +335,9 @@ export default function StocksPage() {
                   <th className="px-4 py-3 font-semibold">Waktu</th>
                   {canViewAll && <th className="px-4 py-3 font-semibold">Cabang</th>}
                   <th className="px-4 py-3 font-semibold">Bahan</th>
-                  <th className="px-4 py-3 font-semibold">Jenis mutasi</th>
+                  <th className="px-4 py-3 font-semibold">Perubahan stok</th>
                   <th className="px-4 py-3 font-semibold">Jumlah</th>
-                  <th className="px-4 py-3 font-semibold">Biaya/unit</th>
+                  <th className="px-4 py-3 font-semibold">Harga per satuan</th>
                   <th className="px-4 py-3 font-semibold">Pencatat</th>
                   <th className="px-4 py-3 font-semibold">Catatan</th>
                 </tr>
@@ -350,7 +350,7 @@ export default function StocksPage() {
                     <td className="whitespace-nowrap px-4 py-3">{formatDate(movement.createdAt)}</td>
                     {canViewAll && <td className="px-4 py-3">{movement.branchName}</td>}
                     <td className="px-4 py-3 font-medium">{movement.rawMaterialName}</td>
-                    <td className="px-4 py-3">{movement.movementType}</td>
+                    <td className="px-4 py-3">{{ PURCHASE_IN: "Bahan dibeli", SALE_OUT: "Dipakai untuk pesanan", WASTE_SPOILAGE: "Rusak atau sisa", STAFF_MEAL: "Dipakai karyawan", OPNAME_ADJUST: "Jumlah stok diperbarui", TRANSFER_IN: "Diterima dari cabang", TRANSFER_OUT: "Dikirim ke cabang" }[movement.movementType] ?? movement.movementType}</td>
                     <td className={`px-4 py-3 font-semibold ${movement.quantity < 0 ? "text-red-700" : "text-green-700"}`}>
                       {movement.quantity > 0 ? "+" : ""}{formatQuantity(movement.quantity)} {movement.unitName}
                     </td>

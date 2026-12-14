@@ -161,7 +161,7 @@ export default function StockOpnamePage() {
           }));
         return [...updated, ...newlyStocked];
       });
-      setNotice("Stok opname tersimpan dan saldo stok telah disesuaikan.");
+      setNotice("Hitungan tersimpan. Jumlah stok sudah diperbarui.");
       setNotes("");
     } catch (requestError: unknown) {
       setError(getInventoryError(requestError));
@@ -174,7 +174,7 @@ export default function StockOpnamePage() {
     <section>
       <PageHeader
         title="Stok Opname"
-        description="Masukkan hitungan fisik untuk setiap bahan. Selisih dihitung terhadap saldo sistem dan wajib disertai alasan."
+        description="Hitung bahan yang ada, lalu masukkan jumlahnya. Jika jumlah berbeda dari catatan, isi alasannya."
       />
       {(optionsError || error) && <Notice error>{optionsError || error}</Notice>}
       {notice && <Notice>{notice}</Notice>}
@@ -192,31 +192,31 @@ export default function StockOpnamePage() {
             disabled={!canViewAll}
           />
           <label className="block text-sm font-medium text-stone-700">
-            Tanggal opname
+            Tanggal hitung
             <input required type="date" value={opnameDate} onChange={(event) => setOpnameDate(event.target.value)} className={inputClass} />
           </label>
           <label className="block text-sm font-medium text-stone-700">
-            Catatan umum
+            Catatan
             <input value={notes} onChange={(event) => setNotes(event.target.value)} maxLength={1000} className={inputClass} placeholder="Opsional" />
           </label>
         </div>
 
         <div className="mt-6 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h2 className="font-semibold">Hitung fisik bahan baku</h2>
-            <p className="mt-1 text-xs text-stone-500">Selisih terhitung: {variances} bahan</p>
+            <h2 className="font-semibold">Hitung jumlah bahan</h2>
+            <p className="mt-1 text-xs text-stone-500">Jumlah bahan berbeda: {variances} bahan</p>
           </div>
-          <span className="text-xs text-stone-500">Nilai dalam satuan dasar bahan</span>
+          <span className="text-xs text-stone-500">Hitung sesuai satuan yang tertera</span>
         </div>
         <div className="mt-3 overflow-x-auto rounded-lg border border-stone-200">
           <table className="w-full min-w-[760px] text-left text-sm">
             <thead className="bg-stone-50 text-xs uppercase tracking-wide text-stone-500">
               <tr>
                 <th className="px-4 py-3 font-semibold">Bahan</th>
-                <th className="px-4 py-3 font-semibold">Stok sistem</th>
-                <th className="px-4 py-3 font-semibold">Stok fisik</th>
+                <th className="px-4 py-3 font-semibold">Jumlah di catatan</th>
+                <th className="px-4 py-3 font-semibold">Jumlah sebenarnya</th>
                 <th className="px-4 py-3 font-semibold">Selisih</th>
-                <th className="px-4 py-3 font-semibold">Alasan selisih</th>
+                <th className="px-4 py-3 font-semibold">Alasan jumlah berbeda</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-stone-100">
@@ -265,13 +265,13 @@ export default function StockOpnamePage() {
         </div>
         <div className="mt-5 flex justify-end">
           <button type="submit" disabled={saving || loading || optionsLoading || materials.length === 0} className={primaryButtonClass}>
-            {saving ? "Menyimpan opname..." : "Simpan stok opname"}
+            {saving ? "Menyimpan hitungan..." : "Simpan hitungan"}
           </button>
         </div>
       </form>
 
       <section className="mt-8">
-        <h2 className="text-lg font-bold">Riwayat stok opname</h2>
+        <h2 className="text-lg font-bold">Riwayat hitung stok</h2>
         <div className="mt-3 space-y-3">
           {history.map((opname) => (
             <details key={opname.id} className="rounded-xl border border-stone-200 bg-white p-4">
@@ -291,7 +291,7 @@ export default function StockOpnamePage() {
               </div>
             </details>
           ))}
-          {!loading && history.length === 0 && <p className="rounded-xl border border-stone-200 bg-white px-5 py-8 text-center text-sm text-stone-500">Belum ada stok opname di cabang ini.</p>}
+          {!loading && history.length === 0 && <p className="rounded-xl border border-stone-200 bg-white px-5 py-8 text-center text-sm text-stone-500">Belum ada hitungan stok di cabang ini.</p>}
         </div>
       </section>
     </section>

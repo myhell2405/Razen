@@ -110,7 +110,7 @@ export function setActiveBranchId(user: AuthenticatedUser, branchId: string): vo
 
 export function getHomePath(role: UserRole): string {
   if (role === "Employee") return "/dashboard";
-  if (role === "Admin") return "/stocks";
+  if (role === "Admin") return "/dashboard";
   return "/dashboard";
 }
 

@@ -19,6 +19,35 @@ function describeApiError(error: unknown): ApiErrorNotice {
     ? Object.values(data.errors).flat().join(" ")
     : "";
   const detail = validation || data?.detail || data?.message;
+  const normalizedDetail = detail?.toLocaleLowerCase() ?? "";
+
+  function getFriendlyConflictMessage(): string | null {
+    if (normalizedDetail.includes("already has an open cashier shift")) {
+      return "Sif di cabang ini sudah dibuka. Silakan lanjutkan sif yang sedang berjalan.";
+    }
+    if (normalizedDetail.includes("only an open cashier shift can be closed")) {
+      return "Sif ini sudah ditutup. Muat ulang halaman untuk melihat status terbaru.";
+    }
+    if (normalizedDetail.includes("open a cashier shift before creating an order")) {
+      return "Buka sif kasir terlebih dahulu sebelum menerima pesanan.";
+    }
+    if (normalizedDetail.includes("does not have enough stock")) {
+      return "Stok bahan tidak cukup untuk jumlah yang diminta. Periksa stok lalu coba lagi.";
+    }
+    if (normalizedDetail.includes("selected branch is inactive")) {
+      return "Cabang ini sedang tidak aktif. Pilih cabang yang aktif.";
+    }
+    if (normalizedDetail.includes("only pending transfers can be received")) {
+      return "Pengiriman ini sudah diproses dan tidak menunggu konfirmasi lagi.";
+    }
+    if (normalizedDetail.includes("username is already in use")) {
+      return "Nama pengguna sudah dipakai. Gunakan nama pengguna lain.";
+    }
+    if (normalizedDetail.includes("assigned users or inventory history cannot be deleted")) {
+      return "Cabang masih memiliki pengguna atau riwayat stok, jadi belum bisa dihapus. Nonaktifkan cabang jika sudah tidak digunakan.";
+    }
+    return null;
+  }
 
   if (error.code === "ECONNABORTED" || error.code === "ETIMEDOUT") {
     return {
@@ -43,25 +72,25 @@ function describeApiError(error: unknown): ApiErrorNotice {
   if (status === 403) {
     return {
       title: "Akses ditolak",
-      message: detail || "Akun Anda tidak memiliki izin untuk melakukan tindakan ini.",
+      message: "Akun Anda belum memiliki izin untuk melakukan tindakan ini. Hubungi Owner jika perlu akses.",
     };
   }
   if (status === 404) {
     return {
-      title: "Data tidak ditemukan",
-      message: detail || "Data yang diminta tidak ditemukan atau sudah dihapus.",
+      title: "Data belum tersedia",
+      message: "Data yang diminta sudah tidak tersedia. Muat ulang halaman untuk melihat data terbaru.",
     };
   }
   if (status === 409) {
     return {
-      title: "Data belum dapat disimpan",
-      message: detail || "Data berubah atau bertentangan. Muat ulang halaman, lalu coba lagi.",
+      title: "Belum bisa diproses",
+      message: getFriendlyConflictMessage() ?? "Periksa stok atau status data, lalu coba lagi.",
     };
   }
   if (status === 413) {
     return {
       title: "Berkas terlalu besar",
-      message: detail || "Pilih berkas yang lebih kecil, lalu coba lagi.",
+      message: "Berkas terlalu besar. Pilih berkas yang lebih kecil, lalu coba lagi.",
     };
   }
   if (status === 408 || status === 504) {
@@ -85,13 +114,15 @@ function describeApiError(error: unknown): ApiErrorNotice {
   if (status === 400 && validation) {
     return {
       title: "Periksa kembali data",
-      message: validation,
+      message: "Ada isian yang belum sesuai. Periksa kembali kolom yang wajib diisi, lalu coba lagi.",
     };
   }
 
   return {
     title: "Permintaan belum berhasil",
-    message: detail || "Periksa kembali data, lalu coba lagi.",
+    message: status === 400
+      ? "Data belum sesuai. Periksa kembali isian, lalu coba lagi."
+      : "Tindakan belum berhasil. Coba lagi; jika masih terjadi, hubungi Owner.",
   };
 }
 

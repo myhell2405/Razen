@@ -84,6 +84,7 @@ public sealed class CreateCategoryRequestValidator : AbstractValidator<CreateCat
     public CreateCategoryRequestValidator()
     {
         RuleFor(request => request.Name).NotEmpty().MaximumLength(150);
+        RuleFor(request => request.ImageUrl).MaximumLength(500);
     }
 }
 
@@ -92,6 +93,7 @@ public sealed class UpdateCategoryRequestValidator : AbstractValidator<UpdateCat
     public UpdateCategoryRequestValidator()
     {
         RuleFor(request => request.Name).NotEmpty().MaximumLength(150);
+        RuleFor(request => request.ImageUrl).MaximumLength(500);
     }
 }
 
@@ -102,6 +104,7 @@ public sealed class CreateProductRequestValidator : AbstractValidator<CreateProd
         RuleFor(request => request.CategoryId).NotEmpty();
         RuleFor(request => request.Name).NotEmpty().MaximumLength(200);
         RuleFor(request => request.Price).GreaterThan(0).PrecisionScale(12, 2, false);
+        RuleFor(request => request.ImageUrl).MaximumLength(500);
     }
 }
 
@@ -112,6 +115,7 @@ public sealed class UpdateProductRequestValidator : AbstractValidator<UpdateProd
         RuleFor(request => request.CategoryId).NotEmpty();
         RuleFor(request => request.Name).NotEmpty().MaximumLength(200);
         RuleFor(request => request.Price).GreaterThan(0).PrecisionScale(12, 2, false);
+        RuleFor(request => request.ImageUrl).MaximumLength(500);
     }
 }
 
